@@ -2,7 +2,6 @@
 import 'package:pos/global/toast.dart';
 
 
-
 class FirebaseAuthService {
 
   final FirebaseAuth _auth = FirebaseAuth.instance;
