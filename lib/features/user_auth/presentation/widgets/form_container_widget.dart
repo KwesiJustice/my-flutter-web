@@ -14,7 +14,7 @@ class FormContainerWidget extends StatefulWidget {
   final ValueChanged<String>? onFieldSubmitted;
   final TextInputType? inputType;
 
-  const FormContainerWidget({super.key, 
+   const FormContainerWidget({super.key, 
     this.controller,
     this.isPasswordField,
     this.fieldKey,
@@ -29,7 +29,6 @@ class FormContainerWidget extends StatefulWidget {
 
 
   @override
-  // ignore: library_private_types_in_public_api
   _FormContainerWidgetState createState() => _FormContainerWidgetState();
 }
 
