@@ -30,3 +30,41 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+
+class CounterPage extends StatefulWidget {
+  const CounterPage({super.key});
+
+  @override
+  // ignore: library_private_types_in_public_api
+  _CounterPageState createState() => _CounterPageState();
+}
+
+class _CounterPageState extends State<CounterPage> {
+  int _counter = 0;
+
+  void _incrementCounter() {
+    setState(() {
+      _counter++;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Text(
+              '$_counter', // This is the Text widget that displays the counter value
+            ),
+            FloatingActionButton(
+              onPressed: _incrementCounter,
+              child: const Icon(Icons.add),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
