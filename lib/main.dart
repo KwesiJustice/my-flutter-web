@@ -4,9 +4,9 @@ import 'package:pos/features/user_auth/presentation/pages/home_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
 
-void main() {
+void main() { 
   runApp( const MyApp());
-}
+} 
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -26,10 +26,11 @@ class MyApp extends StatelessWidget {
         '/login': (context) => const LoginPage(),
         '/signUp': (context) => const SignUpPage(),
         '/home': (context) => const HomePage(),
+        '/counter': (context) => const CounterPage()
       },
     );
   }
-}
+} 
 
 class CounterPage extends StatefulWidget {
   const CounterPage({super.key});
@@ -46,7 +47,7 @@ class _CounterPageState extends State<CounterPage> {
     setState(() {
       _counter++;
     });
-  }
+  } 
 
   @override
   Widget build(BuildContext context) {

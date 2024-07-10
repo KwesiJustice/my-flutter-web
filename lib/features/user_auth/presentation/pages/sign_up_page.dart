@@ -9,7 +9,7 @@ import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
 import 'package:pos/features/user_auth/presentation/widgets/form_container_widget.dart';
 import 'package:pos/global/toast.dart';
 
-class SignUpPage extends StatefulWidget {
+ class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
 
   @override
@@ -150,4 +150,4 @@ setState(() {
       showToast(message: "Some error happend");
     }
   }
-}
+} 

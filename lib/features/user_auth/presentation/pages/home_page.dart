@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:pos/global/toast.dart';
 
 
-class HomePage extends StatefulWidget {
+ class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   @override
