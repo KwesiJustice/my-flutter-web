@@ -1,10 +1,26 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pos/features/app/splash_screen/splash_screen.dart';
 import 'package:pos/features/user_auth/presentation/pages/home_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
 
-void main() { 
+Future main() async { 
+  WidgetsFlutterBinding.ensureInitialized();
+  if (kIsWeb) {
+    await Firebase.initializeApp(
+      options: const FirebaseOptions(
+        apiKey: "AIzaSyDOwVUb1jCn53TNxZIuf3x_bvWeE3IjeW4",
+       appId: "1:124639401275:web:df618d2e17c2f6d3cbd31e",
+        messagingSenderId: "124639401275",
+         projectId: "gojo-109b8",
+         ),
+    );
+
+  }else{
+  await Firebase.initializeApp();
+  }
   runApp( const MyApp());
 } 
 
@@ -26,12 +42,12 @@ class MyApp extends StatelessWidget {
         '/login': (context) => const LoginPage(),
         '/signUp': (context) => const SignUpPage(),
         '/home': (context) => const HomePage(),
-        '/counter': (context) => const CounterPage()
+       // '/counter': (context) => const CounterPage()
       },
     );
   }
 } 
-
+/*
 class CounterPage extends StatefulWidget {
   const CounterPage({super.key});
 
@@ -68,4 +84,4 @@ class _CounterPageState extends State<CounterPage> {
       ),
     );
   }
-}
+} */

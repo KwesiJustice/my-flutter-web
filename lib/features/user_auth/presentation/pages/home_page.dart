@@ -43,13 +43,14 @@ class _HomePageState extends State<HomePage> {
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
                           fontSize: 18),
-                    ),
-                  ),
+                      ),
                 ),
-              )
-            ],
-          ),
-        ));
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
 }
