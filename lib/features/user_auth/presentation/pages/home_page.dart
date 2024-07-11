@@ -1,8 +1,9 @@
 
 
-import 'package:firebase_auth/firebase_auth.dart';
+/* import 'package:firebase_auth/firebase_auth.dart'; */
 import 'package:flutter/material.dart';
-import 'package:pos/global/toast.dart';
+import 'package:pos/colors/colors.dart';
+/*  import 'package:pos/global/toast.dart'; */
 
 
  class HomePage extends StatefulWidget {
@@ -15,43 +16,44 @@ import 'package:pos/global/toast.dart';
 class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
+    double h = MediaQuery.of(context).size.height;
+     double w = MediaQuery.of(context).size.width;
     return Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          title: const Text("HomePage"),
+        backgroundColor: Appcolor.backGroundColor,
+        body: SizedBox(
+          height: h,
+        child:  Stack(
+          children: [
+            _headSection(),
+
+        ],
         ),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              GestureDetector(
-                onTap: () {
-                  FirebaseAuth.instance.signOut();
-                  Navigator.pushNamed(context, "/login");
-                  showToast(message: "Successfully signed out");
-                },
-                child: Container(
-                  height: 45,
-                  width: 100,
-                  decoration: BoxDecoration(
-                      color: Colors.blue,
-                      borderRadius: BorderRadius.circular(10)),
-                  child: const Center(
-                    child: Text(
-                      "Sign out",
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18),
-                      ),
-                ),
-              ),
-            ),
-          ],
         ),
-      ),
     );
   }
+  _headSection(){
+return SizedBox(
+  height: 310,
 
+  child: Stack(
+    children: [
+_mainBackground(),
+    ],
+  ),
+);
+  }
+  _mainBackground(){
+    return Positioned(
+      
+      child: Container(
+        decoration:  BoxDecoration(
+          image: DecorationImage(
+            image: AssetImage(
+              "images/background.JPG"
+        ),
+      ) ,
+      )
+  ),
+    );
+  }
 }
-
