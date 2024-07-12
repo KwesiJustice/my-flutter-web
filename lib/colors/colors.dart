@@ -2,7 +2,7 @@
  import 'package:flutter/material.dart';
 
 class Appcolor{
-  static Color backGroundColor = Colors.blueGrey;
+  static Color backGroundColor = const Color.fromARGB(255, 236, 228, 228);
   static const Color mainColor = Colors.blueAccent;
   static Color green = Colors.lightBlueAccent;
   static Color idColor = Colors.cyanAccent;

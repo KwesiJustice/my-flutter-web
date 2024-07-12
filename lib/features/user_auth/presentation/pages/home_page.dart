@@ -38,6 +38,8 @@ return SizedBox(
   child: Stack(
     children: [
 _mainBackground(),
+_curveImageContainer(),
+_buttonContainer(),
     ],
   ),
 );
@@ -45,15 +47,52 @@ _mainBackground(),
   _mainBackground(){
     return Positioned(
       
-      child: Container(
-        decoration:  BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage(
-              "images/background.JPG"
+        child: Container(
+          decoration:    const BoxDecoration(
+            image: DecorationImage(
+              fit: BoxFit.cover,
+              image: AssetImage
+              ("images/background.png"
+
+          ),
+        ) 
         ),
-      ) ,
-      )
-  ),
+          ),
+      );
+  }
+  _curveImageContainer(){
+    return Positioned(
+      left: 0,
+      right: -2,
+      bottom: 0,
+      child: 
+    Container(
+      height: MediaQuery.of(context).size.height*0.1,
+      decoration:    const BoxDecoration(
+            image: DecorationImage(
+              fit: BoxFit.cover,
+              image: AssetImage
+              ("images/curve.png"
+
+          ),
+        ) 
+        ),
+    )
     );
+  }
+  _buttonContainer(){
+    return Positioned(child: 
+    Container(
+      decoration: const BoxDecoration(
+        boxShadow: [
+          BoxShadow(
+            blurRadius: 500,
+            offset: Offset(0, 1),
+            color: Color.fromARGB(255, 78, 96, 105)
+          )
+        ]
+      )
+
+    ));
   }
 }
