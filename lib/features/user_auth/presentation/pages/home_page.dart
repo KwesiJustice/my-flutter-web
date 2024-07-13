@@ -203,7 +203,7 @@ Column(
        
       ],
     ),
-SizedText(text: "Auto pay on 12th July 24", color: AppColor.green),
+SizedText(text: "Auto pay on 12th July 25", color: AppColor.green),
 const SizedBox(height: 5,)
   ],
 
