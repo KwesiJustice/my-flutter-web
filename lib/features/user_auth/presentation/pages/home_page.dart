@@ -41,7 +41,7 @@ return SizedBox(
     children: [
 _mainBackground(),
 _curveImageContainer(),
-_buttonContainer(),
+ _buttonContainer(),
     ],
   ),
 );
@@ -90,9 +90,9 @@ _buttonContainer(),
       child: Container(
         height: 60,
         width: 60,
-      decoration:   BoxDecoration(
+       decoration:  BoxDecoration(
         image: const DecorationImage(
-          image: AssetImage("lines.png")
+          image: AssetImage("images/lines.png")
         ),
         boxShadow: [
           BoxShadow(
@@ -101,7 +101,7 @@ _buttonContainer(),
             color: const Color(0xFF11324d).withOpacity(0.2)
           )
         ]
-      )
+      ) 
 
     ));
   }
@@ -136,7 +136,8 @@ Column(
   mainAxisAlignment: MainAxisAlignment.spaceBetween,
   children: [
     Row(
-      
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Container(
           height: 60,
@@ -152,9 +153,10 @@ Column(
               image: AssetImage
               ("images/brand1.png"),
         ) 
-        ),
+        ), 
           ),
-          Expanded(child: Container()),
+          Flexible(
+            fit:FlexFit.loose, child:  Container()),
           const Text(
           "\$1248.00",
           style: TextStyle(
@@ -203,7 +205,7 @@ Column(
        
       ],
     ),
-SizedText(text: "Auto pay on 12th July 25", color: AppColor.green),
+SizedText(text: "Auto pay on 12th July 2", color: AppColor.green),
 const SizedBox(height: 5,)
   ],
 
