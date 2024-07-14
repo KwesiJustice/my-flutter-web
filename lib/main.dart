@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:pos/features/app/splash_screen/splash_screen.dart';
 import 'package:pos/features/user_auth/presentation/pages/home_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
+import 'package:pos/features/user_auth/presentation/pages/payment_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
 
 Future main() async { 
@@ -41,7 +42,8 @@ class MyApp extends StatelessWidget {
         ),
         '/login': (context) => const LoginPage(),
         '/signUp': (context) => const SignUpPage(),
-        '/home': (context) => const HomePage(),
+       // '/home': (context) => const HomePage(),
+        '/home': (context) => const PaymentPage(),
        // '/counter': (context) => const CounterPage()
       },
     );
