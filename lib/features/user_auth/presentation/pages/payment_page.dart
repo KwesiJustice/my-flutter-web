@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:pos/colors/colors.dart';
+import 'package:pos/features/user_auth/presentation/widgets/buttons.dart';
+import 'package:pos/features/user_auth/presentation/widgets/large_buttons.dart';
 
 class PaymentPage extends StatefulWidget {
   const PaymentPage({super.key});
@@ -67,28 +70,119 @@ class _PaymentPageState extends State<PaymentPage> {
                     color: Colors.grey.withOpacity(0.5),
                   )
                 ),
-                  child: Container(
-                    child: Column(
-                      children: [
-                        Row(
+                  child: MediaQuery.removePadding(
+                    removeTop: true,
+                    context: context,
+                    child: ListView.builder(
+                         itemCount: 2,
+                          itemBuilder: (_, index){
+                            return Container(
+                        child: Column(
                           children: [
-                            Container(
-                              width: 50,
-                              height: 50,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(25),
-                                color: Colors.green,
-                              ),
-                              child: const Icon(Icons.done, size: 30, color: Colors.white,),
+                            Row(
+                      
+                      
+                              children: [
+                                Container(
+                                  margin: const EdgeInsets.only(top: 15, left: 20, bottom: 10 ),
+                                  width: 50,
+                                  height: 50,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(25),
+                                    color: Colors.green,
+                                  ),
+                                  child: const Icon(Icons.done, size: 30, color: Colors.white,),
+                                ),
+                                const SizedBox(width: 10,),
+                                   Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,  
+                                children: [
+                                  const Text( 
+                                      "KenGen Power",
+                                      style: TextStyle(
+                      fontSize: 16, 
+                      fontWeight: FontWeight.bold,
+                      color: AppColor.mainColor,
+                                      ),
+                                    ),
+                                     const SizedBox(height: 10,),
+                          Text( 
+                                      "ID: 44642765",
+                                      style: TextStyle(
+                      fontSize: 16, 
+                      fontWeight: FontWeight.bold,
+                      color: AppColor.idColor,
+                                      ),
+                                    )
+                      
+                                ],
+                               ),
+                               const SizedBox(width:20 ,),
+                               const Column(
+                                children: [
+                                         Text( 
+                                      "   ",
+                                      style: TextStyle(
+                      fontSize: 16, 
+                      fontWeight: FontWeight.w400,
+                      color: AppColor.mainColor,
+                                      ),
+                                    ),
+                                    SizedBox(height: 10,),
+                                         Text( 
+                                      " \$1245.77  ",
+                                      style: TextStyle(
+                      fontSize: 16, 
+                      fontWeight: FontWeight.w400,
+                      color: AppColor.mainColor,
+                                      ),
+                                    ),
+                                ],
+                               ),
+                                
+                              ],
                             ),
-
-                          ],
-                        )
-                      ],
+                                 Divider(thickness: 2, color: Colors.grey.withOpacity(0.5),)
+                                ],
+                        ),
+                      );
+                          }
+                      
                     ),
                   ),
               ),
-              
+              SizedBox(height: h*0.05,),
+              Column(
+                children: [
+                  Text( 
+                    "Total Amount",
+                    style: TextStyle(
+                      fontSize: 20,
+                      color: AppColor.idColor,
+                    ),
+                  ),
+                  const SizedBox(height: 10,),
+                  const Text( 
+                    " \$ 2678.00  ",
+                    style: TextStyle(
+                      fontSize: 30,
+                      color: AppColor.mainColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
+                ],
+              ),              
+                SizedBox(height: h*0.14,),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AppButtons(icon: Icons.share_sharp, onTap: (){}, text:"share" ,),
+                    const SizedBox(width: 80 ,),
+                    AppButtons(icon: Icons.print_outlined, onTap: (){}, text:"print" ,)
+                  ],
+                ),
+                SizedBox(height: h*0.02,),
+                 AppLargeButton(text: "Done", backgroundColor: Colors.white, textColor: AppColor.mainColor,onTap: (){Get.back();},)
           ],
         ),
           ),

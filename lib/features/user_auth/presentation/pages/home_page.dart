@@ -2,7 +2,9 @@
 
 /* import 'package:firebase_auth/firebase_auth.dart'; */
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:pos/colors/colors.dart';
+import 'package:pos/features/user_auth/presentation/pages/payment_page.dart';
 import 'package:pos/features/user_auth/presentation/widgets/buttons.dart';
 import 'package:pos/features/user_auth/presentation/widgets/large_buttons.dart';
 import 'package:pos/features/user_auth/presentation/widgets/text_size.dart';
@@ -25,6 +27,7 @@ class _HomePageState extends State<HomePage> {
         backgroundColor: AppColor.backGroundColor,
         body: Container(
             height: h,
+            width: w,
           child:  Stack(
             children: [
               _headSection(),
@@ -355,10 +358,10 @@ _buttonContainer(){
   
   _payButton(){
 
-    return const Positioned(
+    return  Positioned(
       bottom: 20,
       child: AppLargeButton
-      (text: "Pay all bills", textColor: Colors.white,)
+      (text: "Pay all bills", textColor: Colors.white,onTap: (){Get.to(()=>const PaymentPage());}, )
       );
   }
   _textContainer(){
