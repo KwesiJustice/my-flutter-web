@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:pos/colors/colors.dart';
+import 'package:pos/controllers/data_controllers.dart';
 import 'package:pos/features/user_auth/presentation/pages/payment_page.dart';
 import 'package:pos/features/user_auth/presentation/widgets/buttons.dart';
 import 'package:pos/features/user_auth/presentation/widgets/large_buttons.dart';
@@ -19,8 +20,12 @@ import 'package:pos/features/user_auth/presentation/widgets/text_size.dart';
 }
 
 class _HomePageState extends State<HomePage> {
+  
+  final DataController _controller = Get.put(DataController());
+
   @override
   Widget build(BuildContext context) {
+    print(_controller.list);
     double h = MediaQuery.of(context).size.height;
      double w = MediaQuery.of(context).size.width;
     return Scaffold(
@@ -31,7 +36,18 @@ class _HomePageState extends State<HomePage> {
           child:  Stack(
             children: [
               _headSection(),
-              _listBills(),
+              Obx((){
+                if(_controller.loading==false){
+                  return Center(
+                    child: Container(
+                      width: 100,
+                      height: 100,
+                      child: const CircularProgressIndicator()),
+                  );
+                }else{
+                  return _listBills();
+                }
+              }),
               _payButton(),
               
           ],
@@ -187,7 +203,7 @@ _buttonContainer(){
        removeTop: true,
 
         child: ListView.builder(
-          itemCount: 3,
+          itemCount: _controller.list.length,
           itemBuilder: (_, index){
           return  Container(
             margin: const EdgeInsets.only(top: 20, right: 20),
@@ -215,6 +231,7 @@ _buttonContainer(){
                 children: [
           
           Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
@@ -230,10 +247,11 @@ _buttonContainer(){
                   width: 3,
                   color: Colors.grey,
                 ),
-                image: const DecorationImage(
+                image:  DecorationImage(
                   fit: BoxFit.cover,
-                  image: AssetImage
-                  ("images/brand1.png"),
+                  image: AssetImage(
+                     _controller.list[index]["img"]
+                    ),
             ) 
             ), 
               ),
@@ -244,9 +262,9 @@ _buttonContainer(){
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "KenGen Power",
-                style: TextStyle(
+               Text(
+                 _controller.list[index]["brand"],
+                style: const TextStyle(
                   fontSize: 16,
                   color: AppColor.mainColor,
                   fontWeight: FontWeight.w700
@@ -268,7 +286,8 @@ _buttonContainer(){
           ],
               ),
           
-          SizedText(text: "Auto pay on 12th July 24", color: AppColor.green),
+          SizedText(text:  _controller.list[index]["more"],
+           color: AppColor.green),
           const SizedBox(height: 5,)
             ],
           
@@ -280,22 +299,30 @@ _buttonContainer(){
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(width: 20,),
-              Container(
-          width: 80,
-          height: 30,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(30),
-            color: AppColor.selectBackground
-          ),
-          child: Center(
-            child: Text(
-              "Select",
-              style: TextStyle(
-                fontSize: 16,
-                color: AppColor.selectColor
-              ),
-            ),
-          ),
+              GestureDetector(
+                onTap: (){
+                  _controller.list[index]["status"]=! _controller.list[index]["status"];
+                  print( _controller.list[index]["status"]);
+                   _controller.list.refresh();
+                   print(_controller.newlist.length);
+                },
+                child: Container(
+                          width: 80,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(30),
+                            color:  _controller.list[index]["status"]==false? AppColor.selectBackground:AppColor.green
+                          ),
+                          child: Center(
+                            child: Text(
+                "Select",
+                style: TextStyle(
+                  fontSize: 16,
+                  color:  _controller.list[index]["status"]==false? AppColor.selectColor:Colors.white
+                ),
+                            ),
+                          ),
+                ),
               ),
               
              /* Container(
@@ -320,9 +347,9 @@ _buttonContainer(){
                   child: Container(
           
                  )),
-              const Text(
-              "\$1248.00",
-              style: TextStyle(
+               Text(
+              "\$"+_controller.list[index]["due"],
+              style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
                 color: AppColor.mainColor

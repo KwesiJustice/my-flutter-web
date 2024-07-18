@@ -1,4 +1,4 @@
-   
+   /*
 
 import 'package:pos/models/payment_status.dart';
 
@@ -47,4 +47,4 @@ class Bill {
       'paymentStatus': paymentStatus,
     };
   }
-}
+} */

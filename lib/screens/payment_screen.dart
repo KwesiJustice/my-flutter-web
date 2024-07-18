@@ -1,4 +1,4 @@
- 
+ /*
 import 'package:flutter/material.dart';
 import 'package:pos/models/bill.dart';
 import 'package:pos/models/payment_service.dart';
@@ -47,4 +47,4 @@ class _PaymentScreenState extends State<PaymentScreen> {
       ),
     );
   }
-}
+}*/

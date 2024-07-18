@@ -1,0 +1,60 @@
+[
+    {
+     "brand" : "KenGen Power",
+     "data"  : "12-10-11",
+     "status" : "false",
+     "due" : "1000.00",
+     "more" : "pay before day breaks",
+     "img" : "images/brand1.png"
+
+    },
+    {
+        "brand" : "Tech Power",
+        "data"  : "12-10-11",
+        "status" : "false",
+        "due" : "2000.00",
+        "more" : "pay before nightfall",
+           "img" : "images/brand2.png"
+   
+       },
+       {
+        "brand" : "Blue Loti",
+        "data"  : "12-10-11",
+        "status" : "false",
+        "due" : "100.00",
+        "more" : "settle your bill now",
+        "img" : "images/get.png"
+   
+       },
+       {
+        "brand" : "Sky Face",
+        "data"  : "12-10-11",
+        "status" : "false",
+        "due" : "600.00",
+        "more" : " You must pay now ",
+           "img" : "images/pull.png"
+   
+       },
+       {
+        "brand" : "Fry Tech  ",
+        "data"  : "12-10-11",
+        "status" : "true",
+        "due" : "70.00",
+        "more" : "pay before Monday",
+           "img" : "images/poll.png"
+   
+       },
+       {
+        "brand" : "Red Cable ",
+        "data"  : "12-10-11",
+        "status" : "true",
+        "due" : "250.00",
+        "more" : "pay within 24 hours time",
+           "img" : "images/just.png"
+   
+       }
+   ]
+   
+   
+   
+   
