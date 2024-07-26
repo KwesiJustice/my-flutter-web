@@ -1,50 +1,68 @@
- /*
 import 'package:flutter/material.dart';
-import 'package:pos/models/bill.dart';
-import 'package:pos/models/payment_service.dart';
+import 'package:pos/models/payment_model.dart';
+import 'package:provider/provider.dart';
 
-class PaymentScreen extends StatefulWidget {
-  final Bill bill;
-
-  const PaymentScreen({super.key, required this.bill});
-
-  @override
-  // ignore: library_private_types_in_public_api
-  _PaymentScreenState createState() => _PaymentScreenState();
-}
-
-class _PaymentScreenState extends State<PaymentScreen> {
-  final PaymentService _paymentService = PaymentService();
+class PaymentScreen extends StatelessWidget {
+  const PaymentScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Payment Screen'),
+        title: const Text('Payment'),
       ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Text(
-              'Bill: ${widget.bill.billName}',
-              style: const TextStyle(fontSize: 24),
+      body: Consumer<PaymentModel>(
+        builder: (context, payment, child) {
+          return Form(
+            child: Column(
+              children: [
+                TextFormField(
+                  decoration: const InputDecoration(labelText: 'Payment Method'),
+                  initialValue: payment.paymentMethod,
+                  onChanged: (value) {
+                    payment.setPaymentMethod(value);
+                  },
+                ),
+                TextFormField(
+                  decoration: const InputDecoration(labelText: 'Card Number'),
+                  initialValue: payment.cardNumber,
+                  onChanged: (value) {
+                    payment.setCardNumber(value);
+                  },
+                ),
+                TextFormField(
+                  decoration: const InputDecoration(labelText: 'Expiration Date'),
+                  initialValue: payment.expirationDate,
+                  onChanged: (value) {
+                    payment.setExpirationDate(value);
+                  },
+                ),
+                TextFormField(
+                  decoration: const InputDecoration(labelText: 'CVV'),
+                  initialValue: payment.cvv,
+                  onChanged: (value) {
+                    payment.setCvv(value);
+                  },
+                ),
+                TextFormField(
+                  decoration: const InputDecoration(labelText: 'Amount'),
+                  initialValue: payment.amount.toString(),
+                  onChanged: (value) {
+                    payment.setAmount(double.parse(value));
+                  },
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    await payment.processPayment();
+                    // Navigate to payment success screen
+                  },
+                  child: const Text('Pay'),
+                ),
+              ],
             ),
-            Text(
-              'Amount: ${widget.bill.amount}',
-              style: const TextStyle(fontSize: 24),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: () async {
-                await _paymentService.processPayment(widget.bill);
-                // Navigate to success screen or display payment status
-              },
-              child: const Text('Make Payment'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
-}*/
+}

@@ -44,7 +44,7 @@ class MyApp extends StatelessWidget {
         ),
         '/login': (context) => const LoginPage(),
         '/signUp': (context) => const SignUpPage(),
-        '/home': (context) => const HomePage(),
+        '/home': (context) => const InventoryManagementaPage(),
        // '/home': (context) => const PaymentPage(),
        // '/counter': (context) => const CounterPage()
       },

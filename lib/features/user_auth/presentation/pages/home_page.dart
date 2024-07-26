@@ -7,21 +7,24 @@ import 'package:pos/colors/colors.dart';
 import 'package:pos/controllers/data_controllers.dart';
 import 'package:pos/features/user_auth/presentation/pages/payment_page.dart';
 import 'package:pos/features/user_auth/presentation/widgets/buttons.dart';
+// import 'package:pos/features/user_auth/presentation/widgets/buttons.dart';
 import 'package:pos/features/user_auth/presentation/widgets/large_buttons.dart';
 import 'package:pos/features/user_auth/presentation/widgets/text_size.dart';
+import 'package:pos/screens/cart_screen.dart';
+import 'package:pos/screens/inventory_screen.dart';
 /*  import 'package:pos/global/toast.dart'; */
 
 
- class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+ class InventoryManagementaPage extends StatefulWidget {
+  const InventoryManagementaPage({super.key});
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  State<InventoryManagementaPage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<InventoryManagementaPage> {
   
-  final DataController _controller = Get.put(DataController());
+  final InventoryController _controller = Get.put(InventoryController());
 
   @override
   Widget build(BuildContext context) {
@@ -45,10 +48,10 @@ class _HomePageState extends State<HomePage> {
                       child: const CircularProgressIndicator()),
                   );
                 }else{
-                  return _listBills();
+                  return itemlist();
                 }
               }),
-              _payButton(),
+              checkOutButton(),
               
           ],
           ),
@@ -62,14 +65,14 @@ return SizedBox(
   child: Stack(
     children: [
 _mainBackground(),
-_curveImageContainer(),
+curveImage(),
  _buttonContainer(),
  _textContainer(),
     ],
   ),
 );
   }
-_buttonContainer(){
+ _buttonContainer(){
     return Positioned(
       right: 58,
       bottom: 10,
@@ -115,17 +118,17 @@ _buttonContainer(){
                       iconColor: AppColor.mainColor, 
                       textColor: Colors.white,
                       background: Colors.white,
-                      onTap: (){ },
-                      text: "Add Bill",
+                      onTap: (){Get.to(()=>const InventoryScreen());},
+                      text: "Add Item",
                       ),
                       AppButtons(icon: Icons.history,
                       iconColor: AppColor.mainColor, 
                       textColor: Colors.white,
                       background: Colors.white,
-                      onTap: (){ },
-                      text: "History",
+                      onTap: (){Get.to(()=>  CartScreen());},
+                      text: "cartscreen",
                       )
-                    ],
+                    ], 
                   ),
                 ))
               ],
@@ -151,7 +154,7 @@ _buttonContainer(){
         
             ),
       ));
-  }
+  } 
 
   _mainBackground(){
     return Positioned(
@@ -171,7 +174,7 @@ _buttonContainer(){
       );
   }
    
-  _curveImageContainer(){
+  curveImage(){
     return Positioned(
       left: 0,
       right: -2,
@@ -192,7 +195,7 @@ _buttonContainer(){
     );
   }
  
-  _listBills(){
+  itemlist(){
     return Positioned(
       top: 320, 
       left: 0,
@@ -383,14 +386,14 @@ _buttonContainer(){
       ));
   }
   
-  _payButton(){
-
+  checkOutButton()  {
+   
     return  Positioned(
       bottom: 20,
       child: AppLargeButton
       (text: "Pay all bills", textColor: Colors.white,onTap: (){Get.to(()=>const PaymentPage());}, )
-      );
-  }
+      ); 
+  } 
   _textContainer(){
     return const Stack(
       children: [

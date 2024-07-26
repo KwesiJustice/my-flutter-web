@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:pos/colors/colors.dart';
+import 'package:pos/controllers/data_controllers.dart';
 import 'package:pos/features/user_auth/presentation/widgets/buttons.dart';
 import 'package:pos/features/user_auth/presentation/widgets/large_buttons.dart';
 
@@ -12,6 +13,9 @@ class PaymentPage extends StatefulWidget {
 }
 
 class _PaymentPageState extends State<PaymentPage> {
+
+
+  final InventoryController _controller = Get.put(InventoryController());
   @override
   Widget build(BuildContext context) {
       double h = MediaQuery.of(context).size.height;
@@ -74,7 +78,7 @@ class _PaymentPageState extends State<PaymentPage> {
                     removeTop: true,
                     context: context,
                     child: ListView.builder(
-                         itemCount: 2,
+                         itemCount: _controller.list.length,
                           itemBuilder: (_, index){
                             return Container(
                         child: Column(
@@ -97,9 +101,9 @@ class _PaymentPageState extends State<PaymentPage> {
                                    Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,  
                                 children: [
-                                  const Text( 
-                                      "KenGen Power",
-                                      style: TextStyle(
+                                    Text( 
+                                      _controller.list[index]["brand"],
+                                      style: const TextStyle(
                       fontSize: 16, 
                       fontWeight: FontWeight.bold,
                       color: AppColor.mainColor,
@@ -118,9 +122,9 @@ class _PaymentPageState extends State<PaymentPage> {
                                 ],
                                ),
                                const SizedBox(width:20 ,),
-                               const Column(
+                                 Column(
                                 children: [
-                                         Text( 
+                                         const Text( 
                                       "   ",
                                       style: TextStyle(
                       fontSize: 16, 
@@ -128,10 +132,10 @@ class _PaymentPageState extends State<PaymentPage> {
                       color: AppColor.mainColor,
                                       ),
                                     ),
-                                    SizedBox(height: 10,),
+                                    const SizedBox(height: 10,),
                                          Text( 
-                                      " \$1245.77  ",
-                                      style: TextStyle(
+                                       "\$"+_controller.list[index]["due"],
+                                      style: const TextStyle(
                       fontSize: 16, 
                       fontWeight: FontWeight.w400,
                       color: AppColor.mainColor,
