@@ -13,7 +13,7 @@ class CartScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Cart'),
+        title: const Text('Cart'),
       ),
       body: Obx(() {
         return ListView.builder(
@@ -33,9 +33,9 @@ class CartScreen extends StatelessWidget {
       }),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          Get.to(() => PaymentScreen());
+          Get.to(() => const PaymentScreen());
         },
-        child: Icon(Icons.payment),
+        child: const Icon(Icons.payment),
       ),
     );
   }

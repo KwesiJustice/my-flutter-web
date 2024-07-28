@@ -7,6 +7,9 @@ import 'package:pos/features/user_auth/presentation/pages/home_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
 // import 'package:pos/features/user_auth/presentation/pages/payment_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
+import 'package:pos/models/inventory_model.dart';
+import 'package:pos/models/payment_model.dart';
+import 'package:provider/provider.dart';
 
 
 Future main() async { 
@@ -24,7 +27,20 @@ Future main() async {
   }else{
   await Firebase.initializeApp();
   }
-  runApp( const MyApp());
+  runApp( 
+    MultiProvider(
+      providers:  [
+      ChangeNotifierProvider(create: (_) => Inventory()),
+      ChangeNotifierProvider<PaymentModel>(create: (_) => PaymentModel(paymentMethod: '', 
+      cardNumber: '', 
+      expirationDate: '',
+       cvv: '',
+        amount: 10.00)),
+
+      ],
+    child : const MyApp(),
+    ),
+  );
 } 
 
 class MyApp extends StatelessWidget {

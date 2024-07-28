@@ -7,8 +7,8 @@ import 'package:pos/services/data_services.dart';
 
 class InventoryController extends GetxController{
   var list = [].obs;
-final Service = new DataServices();
-var _loading = false.obs;
+final Service = DataServices();
+final _loading = false.obs;
 
 get loading => _loading.value;
 

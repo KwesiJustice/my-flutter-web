@@ -50,7 +50,7 @@ class AddItemPage extends StatelessWidget {
             const SizedBox(height: 20),
             ElevatedButton(
               onPressed: () async {
-                await  FirebaseFirestore.instance.collection('inventory');  
+                FirebaseFirestore.instance.collection('inventory');  
 
                 // Clear the text fields after adding the item
                 _nameController.clear();

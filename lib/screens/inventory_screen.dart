@@ -1,8 +1,6 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pos/models/inventory_model.dart';
- 
 import 'package:provider/provider.dart';
 
 class InventoryScreen extends StatefulWidget {
@@ -60,8 +58,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   ),
                   keyboardType: TextInputType.number,
                   inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    DecimalTextInputFormatter(),
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                   ],
                 ),
                 ElevatedButton(
@@ -79,7 +76,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                           throw Exception('Price must be greater than zero');
                         }
                         InventoryItem item = InventoryItem(
-                          id: inventory.items.length + 1,
+                          id: inventory.items.length + 1, // Ensure unique ID
                           name: _nameController.text.trim(),
                           quantity: quantity,
                           price: price,
@@ -114,10 +111,18 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     itemBuilder: (context, index) {
                       InventoryItem item = inventory.items[index];
                       return ListTile(
-                        title: Text(item.name),
-                        subtitle: Text('Quantity: ${item.quantity}, Price: ${item.price}'),
+                        title: Text(
+                          item.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          'Quantity: ${item.quantity}, Price: ${item.price}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         trailing: SizedBox(
-                          width: 96, // Adjust the width as needed
+                          width: 100, // Adjust the width as needed
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
@@ -137,7 +142,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                                   } else {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
-                                        content: Text(' quantity cannot be zero(0)'),
+                                        content: Text('Quantity cannot be zero(0)'),
                                       ),
                                     );
                                   }
@@ -162,7 +167,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
                                           TextButton(
                                             child: const Text('Delete'),
                                             onPressed: () async {
-                                              inventory.removeItem(item);
+                                              if (inventory.items.contains(item)) {
+                                                inventory.removeItem(item);
+                                              }
                                               Navigator.of(context).pop();
                                             },
                                           ),
@@ -183,7 +190,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
             ),
           );
         },
-      ),
+      )
     );
   }
 }

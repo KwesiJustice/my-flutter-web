@@ -33,7 +33,7 @@ class _HomePageState extends State<InventoryManagementaPage> {
      double w = MediaQuery.of(context).size.width;
     return Scaffold(
         backgroundColor: AppColor.backGroundColor,
-        body: Container(
+        body: SizedBox(
             height: h,
             width: w,
           child:  Stack(
@@ -42,7 +42,7 @@ class _HomePageState extends State<InventoryManagementaPage> {
               Obx((){
                 if(_controller.loading==false){
                   return Center(
-                    child: Container(
+                    child: SizedBox(
                       width: 100,
                       height: 100,
                       child: const CircularProgressIndicator()),
@@ -83,7 +83,7 @@ curveImage(),
             barrierColor: Colors.transparent,
             backgroundColor: Colors.transparent,
             context: context, builder: (BuildContext bc){
-          return Container(
+          return SizedBox(
             height: MediaQuery.of(context).size.height-240,
             child: Stack(
               children: [
