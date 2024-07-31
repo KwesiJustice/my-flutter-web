@@ -80,7 +80,7 @@ class _PaymentPageState extends State<PaymentPage> {
                     child: ListView.builder(
                          itemCount: _controller.list.length,
                           itemBuilder: (_, index){
-                            return Container(
+                            return Card(
                         child: Column(
                           children: [
                             Row(

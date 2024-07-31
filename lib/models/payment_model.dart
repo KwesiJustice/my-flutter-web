@@ -65,10 +65,10 @@ class PaymentScreen extends StatefulWidget {
   const PaymentScreen({super.key});
 
   @override
-  _PaymentScreenState createState() => _PaymentScreenState();
+  PaymentScreenState createState() => PaymentScreenState();
 }
 
-class _PaymentScreenState extends State<PaymentScreen> {
+class PaymentScreenState extends State<PaymentScreen> {
   final _cardNumberController = TextEditingController();
   final _expirationDateController = TextEditingController();
   final _cvvController = TextEditingController();

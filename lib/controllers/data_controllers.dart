@@ -2,12 +2,13 @@
 
 // import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:pos/services/data_services.dart';
 
 class InventoryController extends GetxController{
   var list = [].obs;
-final Service = DataServices();
+final service = DataServices();
 final _loading = false.obs;
 
 get loading => _loading.value;
@@ -24,11 +25,15 @@ get loading => _loading.value;
   _loadData() async {
     _loading.value = false;
    try{
-     var info = Service.getUsers();
+     var info = service.getUsers();
      list.addAll(await info);
    }catch(e){
-    print("encountered error !");
-    print(e);
+    if (kDebugMode) {
+      print("encountered error !");
+    }
+    if (kDebugMode) {
+      print(e);
+    }
    }finally{
     _loading.value = true;
    }

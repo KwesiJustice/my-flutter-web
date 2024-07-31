@@ -7,19 +7,22 @@ class InventoryScreen extends StatefulWidget {
   const InventoryScreen({super.key});
 
   @override
-  _InventoryScreenState createState() => _InventoryScreenState();
+  InventoryScreenState createState() => InventoryScreenState();
 }
 
-class _InventoryScreenState extends State<InventoryScreen> {
+class InventoryScreenState extends State<InventoryScreen> {
   final _nameController = TextEditingController();
   final _quantityController = TextEditingController();
   final _priceController = TextEditingController();
+  final _descriptionController = TextEditingController();
+
 
   @override
   void dispose() {
     _nameController.dispose();
     _quantityController.dispose();
     _priceController.dispose();
+    _descriptionController.dispose();
     super.dispose();
   }
 
@@ -31,8 +34,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
       ),
       body: Consumer<Inventory>(
         builder: (context, inventory, child) {
-          return Padding(
-            padding: const EdgeInsets.all(8.0),
+          return Card(
+            margin: const EdgeInsets.all(8.0),
             child: Column(
               children: [
                 TextField(
@@ -61,11 +64,19 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                   ],
                 ),
+                TextField(
+                  controller: _descriptionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Enter Item Description',
+                  ),
+                ),
+                const SizedBox(height: 80,),
                 ElevatedButton(
                   onPressed: () async {
                     if (_nameController.text.trim().isNotEmpty &&
                         _quantityController.text.trim().isNotEmpty &&
-                        _priceController.text.trim().isNotEmpty) {
+                        _priceController.text.trim().isNotEmpty &&
+                        _descriptionController.text.trim().isNotEmpty) {
                       try {
                         int quantity = int.parse(_quantityController.text);
                         if (quantity <= 0) {
@@ -88,6 +99,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                         _nameController.clear();
                         _quantityController.clear();
                         _priceController.clear();
+                        _descriptionController.clear();
                       } catch (e) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -102,9 +114,16 @@ class _InventoryScreenState extends State<InventoryScreen> {
                         ),
                       );
                     }
+                   
                   },
-                  child: const Text('Add Item'),
+                  
+                  child: const Center(
+                    child:
+                   Text('Add Item')),
+                  
                 ),
+                 
+                 const SizedBox(width: 50,),
                 Expanded(
                   child: ListView.builder(
                     itemCount: inventory.items.length,
@@ -122,9 +141,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         trailing: SizedBox(
-                          width: 100, // Adjust the width as needed
+                          width: 75, // Adjust the width as needed
                           child: Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
+                            mainAxisAlignment: MainAxisAlignment.start,
                             children: [
                               IconButton(
                                 icon: const Icon(Icons.add),

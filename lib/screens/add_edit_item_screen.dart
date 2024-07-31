@@ -5,7 +5,7 @@ import 'package:pos/controllers/data_controllers.dart';
  
 
 class AddItemPage extends StatelessWidget {
-  final InventoryController _controller = Get.put(InventoryController());
+  final InventoryController controller = Get.put(InventoryController());
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();

@@ -1,6 +1,7 @@
 
 
 /* import 'package:firebase_auth/firebase_auth.dart'; */
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:pos/colors/colors.dart';
@@ -28,7 +29,9 @@ class _HomePageState extends State<InventoryManagementaPage> {
 
   @override
   Widget build(BuildContext context) {
-    print(_controller.list);
+    if (kDebugMode) {
+      print(_controller.list);
+    }
     double h = MediaQuery.of(context).size.height;
      double w = MediaQuery.of(context).size.width;
     return Scaffold(
@@ -41,11 +44,11 @@ class _HomePageState extends State<InventoryManagementaPage> {
               _headSection(),
               Obx((){
                 if(_controller.loading==false){
-                  return Center(
+                  return const Center(
                     child: SizedBox(
                       width: 100,
                       height: 100,
-                      child: const CircularProgressIndicator()),
+                      child: CircularProgressIndicator()),
                   );
                 }else{
                   return itemlist();
@@ -305,9 +308,13 @@ curveImage(),
               GestureDetector(
                 onTap: (){
                   _controller.list[index]["status"]=! _controller.list[index]["status"];
-                  print( _controller.list[index]["status"]);
+                  if (kDebugMode) {
+                    print( _controller.list[index]["status"]);
+                  }
                    _controller.list.refresh();
-                   print(_controller.newlist.length);
+                   if (kDebugMode) {
+                     print(_controller.newlist.length);
+                   }
                 },
                 child: Container(
                           width: 80,
