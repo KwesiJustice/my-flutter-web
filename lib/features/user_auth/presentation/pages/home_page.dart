@@ -6,15 +6,19 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:pos/colors/colors.dart';
 import 'package:pos/controllers/data_controllers.dart';
+import 'package:pos/database/db_helper.dart';
 import 'package:pos/features/user_auth/presentation/pages/payment_page.dart';
 import 'package:pos/features/user_auth/presentation/widgets/buttons.dart';
 // import 'package:pos/features/user_auth/presentation/widgets/buttons.dart';
 import 'package:pos/features/user_auth/presentation/widgets/large_buttons.dart';
 import 'package:pos/features/user_auth/presentation/widgets/text_size.dart';
+import 'package:pos/models/cart_model.dart';
+import 'package:pos/provider/cart_provider.dart';
 import 'package:pos/screens/cart_screen.dart';
 import 'package:pos/screens/inventory_screen.dart';
-/*  import 'package:pos/global/toast.dart'; */
-
+import 'package:provider/provider.dart';
+/*  import 'package:pos/global/toast.dart' as badges; */
+//import 'package:badges/badges.dart';
 
  class InventoryManagementaPage extends StatefulWidget {
   const InventoryManagementaPage({super.key});
@@ -25,6 +29,8 @@ import 'package:pos/screens/inventory_screen.dart';
 
 class _HomePageState extends State<InventoryManagementaPage> {
   
+  DBHelper dbHelper = DBHelper();
+
   final InventoryController _controller = Get.put(InventoryController());
 
   @override
@@ -34,7 +40,57 @@ class _HomePageState extends State<InventoryManagementaPage> {
     }
     double h = MediaQuery.of(context).size.height;
      double w = MediaQuery.of(context).size.width;
+
+     final cart = Provider.of<CartProvider>(context);
     return Scaffold(
+
+      appBar: AppBar(
+        title: const Text("Product List"),
+        centerTitle: true,
+        actions:   [
+          
+               Center(
+  child: Stack(
+    alignment: Alignment.topRight,
+    children: [
+      const Icon(Icons.shopping_bag_outlined, size: 30),
+      Consumer<CartProvider>(
+        builder: (context, CartProvider, child){
+      return Positioned(
+        right: 0,
+        child: Container(
+          padding: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            color: Colors.red,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          constraints: const BoxConstraints(
+            minWidth: 14,
+            minHeight: 14,
+          ),
+          
+          child:   Text(
+            '${CartProvider.counter}',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 10,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+      },
+      ),
+    ],
+  )
+  
+),
+          
+          const SizedBox(width: 20.0)
+        ],
+      ),
+
+        
         backgroundColor: AppColor.backGroundColor,
         body: SizedBox(
             height: h,
@@ -51,7 +107,7 @@ class _HomePageState extends State<InventoryManagementaPage> {
                       child: CircularProgressIndicator()),
                   );
                 }else{
-                  return itemlist();
+                  return itemlist(cart);
                 }
               }),
               checkOutButton(),
@@ -198,7 +254,7 @@ curveImage(),
     );
   }
  
-  itemlist(){
+  itemlist(CartProvider cart){
     return Positioned(
       top: 320, 
       left: 0,
@@ -316,22 +372,43 @@ curveImage(),
                      print(_controller.newlist.length);
                    }
                 },
-                child: Container(
-                          width: 80,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(30),
-                            color:  _controller.list[index]["status"]==false? AppColor.selectBackground:AppColor.green
-                          ),
-                          child: Center(
-                            child: Text(
-                "Select",
-                style: TextStyle(
-                  fontSize: 16,
-                  color:  _controller.list[index]["status"]==false? AppColor.selectColor:Colors.white
-                ),
+                child: InkWell(
+                  onTap: (){
+                   dbHelper.insert( 
+                  Cart(
+                    id: index,
+                     productId: index.toString(),
+                      productName:  _controller.list[index]['brand'].toString(), 
+                      initialPrice:  _controller.list[index]['due'], 
+                      productPrice:  _controller.list[index]['due'], 
+                       quantity:  1, 
+                        unitTag:  _controller.list[index]['more'].toString(), 
+                         img:   _controller.list[index]['img'].toString(), 
+                         )
+                   ).then((Value){
+                    print('product is added to cart');
+                    cart.addTotalPrice(double.parse(_controller.list[index]['due']));
+                  }).onError((Error, StackTrace){
+                    print(Error.toString());
+                  });
+                  },
+                  child: Container(
+                            width: 80,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(30),
+                              color:  _controller.list[index]["status"]==false? AppColor.selectBackground:AppColor.green
                             ),
-                          ),
+                            child: Center(
+                              child: Text(
+                  "Add To cart",
+                  style: TextStyle(
+                    fontSize: 16,
+                    color:  _controller.list[index]["status"]==false? AppColor.selectColor:Colors.white
+                  ),
+                              ),
+                            ),
+                  ),
                 ),
               ),
               
@@ -431,3 +508,4 @@ curveImage(),
   }
   
 }
+ 

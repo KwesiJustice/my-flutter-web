@@ -9,6 +9,7 @@ import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
 import 'package:pos/models/inventory_model.dart';
 import 'package:pos/models/payment_model.dart';
+import 'package:pos/provider/cart_provider.dart';
 import 'package:provider/provider.dart';
 
 
@@ -36,6 +37,9 @@ Future main() async {
       expirationDate: '',
        cvv: '',
         amount: 10.00)),
+
+        
+      ChangeNotifierProvider(create: (_) => CartProvider()),
 
       ],
     child : const MyApp(),
