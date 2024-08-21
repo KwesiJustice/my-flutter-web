@@ -24,10 +24,10 @@ import 'package:provider/provider.dart';
   const InventoryManagementaPage({super.key});
 
   @override
-  State<InventoryManagementaPage> createState() => _HomePageState();
+  State<InventoryManagementaPage> createState() => _InventoryManagementaPage();
 }
 
-class _HomePageState extends State<InventoryManagementaPage> {
+class _InventoryManagementaPage extends State<InventoryManagementaPage> {
   
   DBHelper dbHelper = DBHelper();
 
@@ -49,42 +49,47 @@ class _HomePageState extends State<InventoryManagementaPage> {
         centerTitle: true,
         actions:   [
           
-               Center(
-  child: Stack(
-    alignment: Alignment.topRight,
-    children: [
-      const Icon(Icons.shopping_bag_outlined, size: 30),
-      Consumer<CartProvider>(
-        builder: (context, CartProvider, child){
-      return Positioned(
-        right: 0,
-        child: Container(
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: Colors.red,
-            borderRadius: BorderRadius.circular(6),
-          ),
-          constraints: const BoxConstraints(
-            minWidth: 14,
-            minHeight: 14,
-          ),
-          
-          child:   Text(
-            '${CartProvider.counter}',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 10,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ),
-      );
-      },
-      ),
-    ],
-  )
-  
-),
+               InkWell(
+                onTap: (){
+                  Navigator.push(context, MaterialPageRoute(builder: (context) => const CartScreen()));
+                },
+                 child: Center(
+                   child: Stack(
+                     alignment: Alignment.topRight,
+                     children: [
+                       const Icon(Icons.shopping_bag_outlined, size: 30),
+                       Consumer<CartProvider>(
+                         builder: (context, CartProvider, child){
+                       return Positioned(
+                         right: 0,
+                         child: Container(
+                           padding: const EdgeInsets.all(2),
+                           decoration: BoxDecoration(
+                             color: Colors.red,
+                             borderRadius: BorderRadius.circular(6),
+                           ),
+                           constraints: const BoxConstraints(
+                             minWidth: 14,
+                             minHeight: 14,
+                           ),
+                           
+                           child:   Text(
+                             '${CartProvider.counter}',
+                             style: const TextStyle(
+                               color: Colors.white,
+                               fontSize: 10,
+                             ),
+                             textAlign: TextAlign.center,
+                           ),
+                         ),
+                       );
+                       },
+                       ),
+                     ],
+                   )
+                   
+                 ),
+               ),
           
           const SizedBox(width: 20.0)
         ],
@@ -362,7 +367,7 @@ curveImage(),
             children: [
               const SizedBox(width: 20,),
               GestureDetector(
-                onTap: (){
+               /* onTap: (){
                   _controller.list[index]["status"]=! _controller.list[index]["status"];
                   if (kDebugMode) {
                     print( _controller.list[index]["status"]);
@@ -371,7 +376,7 @@ curveImage(),
                    if (kDebugMode) {
                      print(_controller.newlist.length);
                    }
-                },
+                }, */
                 child: InkWell(
                   onTap: (){
                    dbHelper.insert( 
@@ -382,7 +387,7 @@ curveImage(),
                       initialPrice:  _controller.list[index]['due'], 
                       productPrice:  _controller.list[index]['due'], 
                        quantity:  1, 
-                        unitTag:  _controller.list[index]['more'].toString(), 
+                        unitTag:  _controller.list[index]['more'], 
                          img:   _controller.list[index]['img'].toString(), 
                          )
                    ).then((Value){
