@@ -25,7 +25,7 @@
     final  int? initialPrice;
     final int? productPrice;
     final  int? quantity;
-    final  bool? unitTag;
+    final  String? unitTag;
     final  String? img; 
  
   
@@ -49,8 +49,6 @@
      quantity = res ["quantity"],
      unitTag = res ["unitTag"],
      img = res ["img"];
-
- 
 
    Map<String, Object?> toMap(){
    return{
