@@ -29,7 +29,7 @@ import 'package:provider/provider.dart';
 
 class _HomePageState extends State<InventoryManagementaPage> {
   
-  DBHelper dbHelper = DBHelper();
+  DBHelper? dbHelper = DBHelper();
 
   final InventoryController _controller = Get.put(InventoryController());
 
@@ -41,7 +41,7 @@ class _HomePageState extends State<InventoryManagementaPage> {
     double h = MediaQuery.of(context).size.height;
      double w = MediaQuery.of(context).size.width;
 
-     final cart = Provider.of<CartProvider>(context);
+    final cart = Provider.of<CartProvider>(context);
     return Scaffold(
 
       appBar: AppBar(
@@ -49,42 +49,48 @@ class _HomePageState extends State<InventoryManagementaPage> {
         centerTitle: true,
         actions:   [
           
-               Center(
-  child: Stack(
-    alignment: Alignment.topRight,
-    children: [
-      const Icon(Icons.shopping_bag_outlined, size: 30),
-      Consumer<CartProvider>(
-        builder: (context, CartProvider, child){
-      return Positioned(
-        right: 0,
-        child: Container(
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: Colors.red,
-            borderRadius: BorderRadius.circular(6),
-          ),
-          constraints: const BoxConstraints(
-            minWidth: 14,
-            minHeight: 14,
-          ),
-          
-          child:   Text(
-            '${CartProvider.counter}',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 10,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ),
-      );
-      },
-      ),
-    ],
-  )
-  
-),
+               InkWell(
+                onTap: (){
+                  Navigator.push(context, MaterialPageRoute(builder: (context) => const CartScreen()));
+                },
+                 child: Center(
+                   child: Stack(
+                     alignment: Alignment.topRight,
+                     children: [
+                       const Icon(Icons.shopping_bag_outlined, size: 30),
+                       Consumer<CartProvider>(
+                         builder: (context, CartProvider, child){
+                       return Positioned(
+                         right: 0,
+                         child: Container(
+                           padding: const EdgeInsets.all(2),
+                           decoration: BoxDecoration(
+                             color: Colors.red,
+                             borderRadius: BorderRadius.circular(6),
+                           ),
+                           constraints: const BoxConstraints(
+                             minWidth: 14,
+                             minHeight: 14,
+                           ),
+                           
+                           child:   Text(
+                             '${CartProvider.counter}',
+                             style: const TextStyle(
+                               color: Colors.white,
+                               fontSize: 10,
+                             ),
+                             textAlign: TextAlign.center,
+                           ),
+                         ),
+                       );
+                       },
+
+                       ),
+                     ],
+                   )
+                   
+                 ),
+               ),
           
           const SizedBox(width: 20.0)
         ],
@@ -92,29 +98,250 @@ class _HomePageState extends State<InventoryManagementaPage> {
 
         
         backgroundColor: AppColor.backGroundColor,
-        body: SizedBox(
-            height: h,
-            width: w,
-          child:  Stack(
-            children: [
-              _headSection(),
-              Obx((){
-                if(_controller.loading==false){
-                  return const Center(
-                    child: SizedBox(
-                      width: 100,
-                      height: 100,
-                      child: CircularProgressIndicator()),
-                  );
-                }else{
-                  return itemlist(cart);
-                }
-              }),
-              checkOutButton(),
+        body: Column(
+          children: [
+            Expanded(
+              child: ListView.builder(
+            itemCount: _controller.list.length,
+            itemBuilder: (context, index){
+            return  Card(
+              child: Container(
+                margin: const EdgeInsets.only(top: 20, right: 20),
+                height: 130,
+                width: MediaQuery.of(context).size.width-20,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.only(
+                    topRight: Radius.circular(30),
+                    bottomRight: Radius.circular(30),
+                  ),
+                     boxShadow: [
+                      BoxShadow(
+                        color: Color(0xFFd8dbe0),
+                        offset: Offset(1, 1),
+                        blurRadius: 20.0,
+                        spreadRadius: 10,
+                      )
+                     ]
+                ),
+                child: Container(
+                  margin: const EdgeInsets.only(top: 10, left: 18),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
               
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  height: 60,
+                  width: 60,
+                  decoration:     BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      width: 3,
+                      color: Colors.grey,
+                    ),
+                    image:  DecorationImage(
+                      fit: BoxFit.cover,
+                      image: AssetImage(
+                         _controller.list[index]["img"]
+                        ),
+                ) 
+                ), 
+                  ),
+                 
+              
+              
+                  const SizedBox(width: 10,),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                     Text(
+                       _controller.list[index]["brand"],
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: AppColor.mainColor,
+                        fontWeight: FontWeight.w700
+                      ),
+                    ),
+                     const SizedBox(height: 10,),
+                    Text(
+                      " ID:846594",
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: AppColor.idColor,
+                        fontWeight: FontWeight.w700
+                      ),
+                    )
+                  ],
+                               ),
+                ),
+               
+               
+              ],
+                  ),
+              
+              SizedText(text:  _controller.list[index]["more"],
+               color: AppColor.green),
+              const SizedBox(height: 5,)
+                ],
+              
+              ),
+              
+              Row(
+                children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(width: 20,),
+                  GestureDetector(
+                    onTap: (){
+                      _controller.list[index]["status"]=! _controller.list[index]["status"];
+                      if (kDebugMode) {
+                        print( _controller.list[index]["status"]);
+                      }
+                       _controller.list.refresh();
+                       if (kDebugMode) {
+                         print(_controller.newlist.length);
+                       }
+                    },
+                    child: InkWell(
+                      onTap: (){
+                       dbHelper?.insert( 
+                      Cart(
+                        id: index,
+                         productId: index.toString(),
+                          productName:  _controller.list[index]['brand'].toString(), 
+                          initialPrice:  _controller.list[index]['due'], 
+                          productPrice:  _controller.list[index]['due'], 
+                           quantity:  1, 
+                            unitTag:  _controller.list[index]['more'].toString(), 
+                             img:   _controller.list[index]['img'].toString(), 
+                             )
+                       ).then((Value){
+                        if (kDebugMode) {
+                          print('product is added to cart');
+                        }
+                        cart.addTotalPrice(double.parse(_controller.list[index]['due']));
+                      }).onError((Error, StackTrace){
+                        if (kDebugMode) {
+                          print(Error.toString());
+                        }
+                      });
+                      },
+                      child: Container(
+                                width: 80,
+                                height: 30,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(30),
+                                  color:  _controller.list[index]["status"]==false? AppColor.selectBackground:AppColor.green
+                                ),
+                                child: Center(
+                                  child: Text(
+                      "Add To cart",
+                      style: TextStyle(
+                        fontSize: 16,
+                        color:  _controller.list[index]["status"]==false? AppColor.selectColor:Colors.white
+                      ),
+                                  ),
+                                ),
+                      ),
+                    ),
+                  ),
+                  
+                 /* Container(
+              width: 8,
+              height: 35,
+              decoration: BoxDecoration(
+                color: AppColor.halfOval,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(30),
+                  bottomLeft: Radius.circular(30),
+                )
+              ),
+              
+                  ), */
+                  
+              
+                     
+                   
+                     Container(),
+                     Flexible(
+                      fit: FlexFit.loose,
+                      child: Container(
+              
+                     )),
+                   Text(
+                  "\$"+_controller.list[index]["due"],
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: AppColor.mainColor
+                  ),
+                ),
+                const Text(
+                  "Due in 3 Days",
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color:  Color(0xFF9ca2ac),
+                  ),
+                ),
+              const SizedBox(
+                   height: 9,
+              ),
+                ]
+                  
+                
+              )
+                ],
+              )      
+                    ],
+                  ),
+                ),
+              ),
+            );
+           
+            },
+            
+          ),
+             /* child: SizedBox(
+                  height: h,
+                  width: w,
+                child:  Stack(
+                  children: [
+                    _headSection(),
+                    Obx((){
+                      if(_controller.loading==false){
+                        return const Center(
+                          child: SizedBox(
+                            width: 100,
+                            height: 100,
+                            child: CircularProgressIndicator()),
+                        );
+                      }else{
+                        return itemlist(cart);
+                      }
+                    }),
+                    checkOutButton(),
+                 /*   Row(
+                      children: [
+                        Text
+                      ],
+                    ) */
+                ],
+                ),
+                ),*/
+            ),
           ],
-          ),
-          ),
+        ),
         );
   }
   _headSection(){
@@ -184,7 +411,7 @@ curveImage(),
                       iconColor: AppColor.mainColor, 
                       textColor: Colors.white,
                       background: Colors.white,
-                      onTap: (){Get.to(()=>  CartScreen());},
+                      onTap: (){Get.to(()=>  const CartScreen());},
                       text: "cartscreen",
                       )
                     ], 
@@ -254,220 +481,232 @@ curveImage(),
     );
   }
  
-  itemlist(CartProvider cart){
-    return Positioned(
-      top: 320, 
-      left: 0,
-      right: 0,
-      bottom: 0,
-      child: MediaQuery.removePadding(
-        context: context,
-       removeTop: true,
-
-        child: ListView.builder(
-          itemCount: _controller.list.length,
-          itemBuilder: (_, index){
-          return  Container(
-            margin: const EdgeInsets.only(top: 20, right: 20),
-            height: 130,
-            width: MediaQuery.of(context).size.width-20,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.only(
-                topRight: Radius.circular(30),
-                bottomRight: Radius.circular(30),
-              ),
-                 boxShadow: [
-                  BoxShadow(
-                    color: Color(0xFFd8dbe0),
-                    offset: Offset(1, 1),
-                    blurRadius: 20.0,
-                    spreadRadius: 10,
-                  )
-                 ]
-            ),
-            child: Container(
-              margin: const EdgeInsets.only(top: 10, left: 18),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-          
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Container(
-              height: 60,
-              width: 60,
-              decoration:     BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  width: 3,
-                  color: Colors.grey,
+   itemlist(CartProvider cart){
+    return Expanded(
+      child: Positioned(
+        top: 320, 
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: MediaQuery.removePadding(
+          context: context,
+         removeTop: true,
+      
+          child: ListView.builder(
+            itemCount: _controller.list.length,
+            itemBuilder: (context, index){
+            return  Container(
+              margin: const EdgeInsets.only(top: 20, right: 20),
+              height: 130,
+              width: MediaQuery.of(context).size.width-20,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.only(
+                  topRight: Radius.circular(30),
+                  bottomRight: Radius.circular(30),
                 ),
-                image:  DecorationImage(
-                  fit: BoxFit.cover,
-                  image: AssetImage(
-                     _controller.list[index]["img"]
-                    ),
-            ) 
-            ), 
+                   boxShadow: [
+                    BoxShadow(
+                      color: Color(0xFFd8dbe0),
+                      offset: Offset(1, 1),
+                      blurRadius: 20.0,
+                      spreadRadius: 10,
+                    )
+                   ]
               ),
-             
-          
-          
-              const SizedBox(width: 10,),
+              child: Container(
+                margin: const EdgeInsets.only(top: 10, left: 18),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+            
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-               Text(
-                 _controller.list[index]["brand"],
-                style: const TextStyle(
-                  fontSize: 16,
-                  color: AppColor.mainColor,
-                  fontWeight: FontWeight.w700
-                ),
-              ),
-               const SizedBox(height: 10,),
-              Text(
-                " ID:846594",
-                style: TextStyle(
-                  fontSize: 16,
-                  color: AppColor.idColor,
-                  fontWeight: FontWeight.w700
-                ),
-              )
-            ],
-           ),
-           
-           
-          ],
-              ),
-          
-          SizedText(text:  _controller.list[index]["more"],
-           color: AppColor.green),
-          const SizedBox(height: 5,)
-            ],
-          
-          ),
-          
-          Row(
-            children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(width: 20,),
-              GestureDetector(
-                onTap: (){
-                  _controller.list[index]["status"]=! _controller.list[index]["status"];
-                  if (kDebugMode) {
-                    print( _controller.list[index]["status"]);
-                  }
-                   _controller.list.refresh();
-                   if (kDebugMode) {
-                     print(_controller.newlist.length);
-                   }
-                },
-                child: InkWell(
-                  onTap: (){
-                   dbHelper.insert( 
-                  Cart(
-                    id: index,
-                     productId: index.toString(),
-                      productName:  _controller.list[index]['brand'].toString(), 
-                      initialPrice:  _controller.list[index]['due'], 
-                      productPrice:  _controller.list[index]['due'], 
-                       quantity:  1, 
-                        unitTag:  _controller.list[index]['more'].toString(), 
-                         img:   _controller.list[index]['img'].toString(), 
-                         )
-                   ).then((Value){
-                    print('product is added to cart');
-                    cart.addTotalPrice(double.parse(_controller.list[index]['due']));
-                  }).onError((Error, StackTrace){
-                    print(Error.toString());
-                  });
-                  },
-                  child: Container(
-                            width: 80,
-                            height: 30,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(30),
-                              color:  _controller.list[index]["status"]==false? AppColor.selectBackground:AppColor.green
-                            ),
-                            child: Center(
-                              child: Text(
-                  "Add To cart",
-                  style: TextStyle(
-                    fontSize: 16,
-                    color:  _controller.list[index]["status"]==false? AppColor.selectColor:Colors.white
+              Container(
+                height: 60,
+                width: 60,
+                decoration:     BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    width: 3,
+                    color: Colors.grey,
                   ),
-                              ),
-                            ),
-                  ),
+                  image:  DecorationImage(
+                    fit: BoxFit.cover,
+                    image: AssetImage(
+                       _controller.list[index]["img"]
+                      ),
+              ) 
+              ), 
                 ),
-              ),
-              
-             /* Container(
-          width: 8,
-          height: 35,
-          decoration: BoxDecoration(
-            color: AppColor.halfOval,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(30),
-              bottomLeft: Radius.circular(30),
-            )
-          ),
-          
-              ), */
-              
-          
-                 
                
-                 Container(),
-                 Flexible(
-                  fit: FlexFit.loose,
-                  child: Container(
-          
-                 )),
-               Text(
-              "\$"+_controller.list[index]["due"],
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: AppColor.mainColor
-              ),
-            ),
-            const Text(
-              "Due in 3 Days",
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color:  Color(0xFF9ca2ac),
-              ),
-            ),
-          const SizedBox(
-               height: 9,
-          ),
-            ]
-              
             
-          )
-            ],
-          )      
+            
+                const SizedBox(width: 10,),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                   Text(
+                     _controller.list[index]["brand"],
+                    style: const TextStyle(
+                      fontSize: 16,
+                      color: AppColor.mainColor,
+                      fontWeight: FontWeight.w700
+                    ),
+                  ),
+                   const SizedBox(height: 10,),
+                  Text(
+                    " ID:846594",
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: AppColor.idColor,
+                      fontWeight: FontWeight.w700
+                    ),
+                  )
                 ],
+                             ),
               ),
+             
+             
+            ],
+                ),
+            
+            SizedText(text:  _controller.list[index]["more"],
+             color: AppColor.green),
+            const SizedBox(height: 5,)
+              ],
+            
             ),
-          );
-         
-          },
-          
-        ),
-      ));
+            
+            Row(
+              children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(width: 20,),
+                GestureDetector(
+                  onTap: (){
+                    _controller.list[index]["status"]=! _controller.list[index]["status"];
+                    if (kDebugMode) {
+                      print( _controller.list[index]["status"]);
+                    }
+                     _controller.list.refresh();
+                     if (kDebugMode) {
+                       print(_controller.newlist.length);
+                     }
+                  },
+                  child: InkWell(
+                    onTap: (){
+                     dbHelper?.insert( 
+                    Cart(
+                      id: index,
+                       productId: index.toString(),
+                        productName:  _controller.list[index]['brand'].toString(), 
+                        initialPrice:  _controller.list[index]['due'], 
+                        productPrice:  _controller.list[index]['due'], 
+                         quantity:  1, 
+                          unitTag:  _controller.list[index]['more'].toString(), 
+                           img:   _controller.list[index]['img'].toString(), 
+                           )
+                     ).then((Value){
+                      if (kDebugMode) {
+                        print('product is added to cart');
+                      }
+                      cart.addTotalPrice(double.parse(_controller.list[index]['due']));
+                    }).onError((Error, StackTrace){
+                      if (kDebugMode) {
+                        print(Error.toString());
+                      }
+                    });
+                    },
+                    child: Container(
+                              width: 80,
+                              height: 30,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(30),
+                                color:  _controller.list[index]["status"]==false? AppColor.selectBackground:AppColor.green
+                              ),
+                              child: Center(
+                                child: Text(
+                    "Add To cart",
+                    style: TextStyle(
+                      fontSize: 16,
+                      color:  _controller.list[index]["status"]==false? AppColor.selectColor:Colors.white
+                    ),
+                                ),
+                              ),
+                    ),
+                  ),
+                ),
+                
+               /* Container(
+            width: 8,
+            height: 35,
+            decoration: BoxDecoration(
+              color: AppColor.halfOval,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(30),
+                bottomLeft: Radius.circular(30),
+              )
+            ),
+            
+                ), */
+                
+            
+                   
+                 
+                   Container(),
+                   Flexible(
+                    fit: FlexFit.loose,
+                    child: Container(
+            
+                   )),
+                 Text(
+                "\$"+_controller.list[index]["due"],
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: AppColor.mainColor
+                ),
+              ),
+              const Text(
+                "Due in 3 Days",
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color:  Color(0xFF9ca2ac),
+                ),
+              ),
+            const SizedBox(
+                 height: 9,
+            ),
+              ]
+                
+              
+            )
+              ],
+            )      
+                  ],
+                ),
+              ),
+            );
+           
+            },
+            
+          ),
+           
+      )),
+        
+   );
+    
+    
   }
   
   checkOutButton()  {
@@ -509,3 +748,4 @@ curveImage(),
   
 }
  
+  

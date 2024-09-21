@@ -1,3 +1,4 @@
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -13,10 +14,11 @@ import 'package:pos/provider/cart_provider.dart';
 import 'package:provider/provider.dart';
 
 
-Future main() async { 
+Future<void> main()     async { 
   WidgetsFlutterBinding.ensureInitialized();
-  if (kIsWeb) {
-    await Firebase.initializeApp(
+  try {
+    if (kIsWeb) {
+     await Firebase.initializeApp(
       options: const FirebaseOptions(
         apiKey: "AIzaSyDOwVUb1jCn53TNxZIuf3x_bvWeE3IjeW4",
        appId: "1:124639401275:web:df618d2e17c2f6d3cbd31e",
@@ -26,8 +28,12 @@ Future main() async {
     );
 
   }else{
-  await Firebase.initializeApp();
+   await Firebase.initializeApp();
   }
+  }catch (e) {
+    print('Error initializing Firebase: $e');
+  }
+  
   runApp( 
     MultiProvider(
       providers:  [
@@ -45,7 +51,7 @@ Future main() async {
     child : const MyApp(),
     ),
   );
-} 
+}
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
