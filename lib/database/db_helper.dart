@@ -15,18 +15,17 @@ class DBHelper{
     }
 
     _db = await initDatabase();
-    return _db;
+    return null;
   }
     initDatabase() async {
       io.Directory documentDirectory = await getApplicationDocumentsDirectory();
       String path = join(documentDirectory.path, 'cart.db');
       var db = await openDatabase(path, version: 1, onCreate:_onCreate,);
-      return db;
   }
 
   _onCreate(Database db, int version) async {
    await db.execute(
-     'CREATE TABLE cart (id INTEGER PRIMARY KEY, productId VARCHAR UNIQUE, productName TEXT, initialPrice INTEGER, productPrice INTEGER, quantity INTEGER, unitTag TEXT, image TEXT)'
+     'CREATE TABLE cart (id INTEGER PRIMARY KEY, productId VARCHAR UNIQUE, productName TEXT, initialPrice INTEGER, productPrice INTEGER, quantity INTEGER, unitTag TEXT, image TEXT,)'
    );
   }
 

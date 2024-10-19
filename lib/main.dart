@@ -32,12 +32,6 @@ Future<void> main()     async {
   }
   }catch (e) {
     print('Error initializing Firebase: $e');
-    runApp(MaterialApp(
-      home: Scaffold(
-        body: Center(child: Text('Error initializing Firebase: $e')),
-      ),
-    ));
-    return;  
   }
   
   runApp( 
