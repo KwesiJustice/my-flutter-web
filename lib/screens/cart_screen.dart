@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:pos/colors/colors.dart';
 import 'package:pos/database/db_helper.dart';
+import 'package:pos/features/user_auth/presentation/pages/payment_page.dart';
+import 'package:pos/features/user_auth/presentation/widgets/large_buttons.dart';
 import 'package:pos/features/user_auth/presentation/widgets/text_size.dart';
 import 'package:pos/models/cart_model.dart';
 import 'package:pos/provider/cart_provider.dart';
@@ -12,7 +15,7 @@ class CartScreen extends StatefulWidget {
     const CartScreen({super.key});
 
   @override
-  _CartScreenState createState() => _CartScreenState();
+  State<CartScreen> createState() => _CartScreenState();
 }
 
 class _CartScreenState extends State<CartScreen> {
@@ -25,9 +28,14 @@ class _CartScreenState extends State<CartScreen> {
   final cart = Provider.of<CartProvider>(context);
     return Scaffold(
        appBar: AppBar(
-        title: const Text("My Products"),
+        title: const Text("My Cart"),
         centerTitle: true,
         actions:   [
+
+          InkWell(
+                onTap: (){
+                 // Navigator.push(context, MaterialPageRoute(builder: (context) => const InventoryManagementaPage()));
+                },),
           
                Center(
   child: Stack(
@@ -50,7 +58,7 @@ class _CartScreenState extends State<CartScreen> {
           ),
           
           child:   Text(
-            '${CartProvider.counter}',
+            "\$${CartProvider.counter}",
             style: const TextStyle(
               color: Colors.white,
               fontSize: 10,
@@ -70,7 +78,9 @@ class _CartScreenState extends State<CartScreen> {
         ],
       ),
 
-      body: Column(
+      body: Padding(
+        padding: const EdgeInsets.all(8.0),
+        child: Column(
         children: [
           FutureBuilder(
             future:cart.getData(),
@@ -79,7 +89,8 @@ class _CartScreenState extends State<CartScreen> {
                return Expanded(
                 child: ListView.builder(
             itemCount: snapshot.data!.length,
-            itemBuilder: (context, index){
+            // ignore: non_constant_identifier_names
+            itemBuilder: (CartScreenState, index){
             return  Card(
               child: Container(
                 margin: const EdgeInsets.only(top: 20, right: 20),
@@ -195,55 +206,93 @@ class _CartScreenState extends State<CartScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(width: 20,),
-                  InkWell(
-                    onTap: (){
-                       
-                      
-                    },
-                    child: Container(
-                              width: 80,
-                              height: 30,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(30),
-                                color:    Colors.green
-                              ),
-                              child:   Padding(
-                                padding: const EdgeInsets.all(8.0),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [     
-                                                  Icon(Icons.remove, color: Colors.white,),
-                                                  Text  (snapshot.data![index].quantity.toString(),
-                                                    style: TextStyle(
-                                                      fontSize: 16,
-                                                      color: Colors.white
-                                                      ),),
-                                                      InkWell(
-                                                        onTap: (){
-                                                          int quantity = snapshot.data![index].quantity!;
-                                                          int price = snapshot.data![index].initialPrice!;
-                                                          quantity++;
-                                                          int? newPrice = price * quantity;
-
-                                                          dbHelper!.updateQuantity(
-                                                            Cart(
-                                                              id: snapshot.data![index].id!,
-                                                             productId: snapshot.data![index].id!.toString(),
-                                                              productName: snapshot.data![index].productName!,
-                                                               initialPrice: snapshot.data![index].initialPrice!,
-                                                                unitTag: snapshot.data![index].unitTag.toString(),
-                                                                productPrice: newPrice,
-                                                                 quantity: quantity, 
-                                                                  img: snapshot.data![index].img.toString()
-                                                                  )
-                                                          );
-                                                        },
-                                                        child: Icon(Icons.add, color: Colors.white,)),
-                                      
-                                    
-                                  ],
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: InkWell(
+                      onTap: (){
+                         
+                        
+                      },
+                      child: Container(
+                                width: 80,
+                                height: 30,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(30),
+                                  color:    Colors.green
                                 ),
-                              ),
+                                child:   Padding(
+                                  padding: const EdgeInsets.all(8.0),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [     
+                                                        InkWell(
+                                                        onTap: (){
+                                                             int quantity = snapshot.data![index].quantity!;
+                                                            int price = snapshot.data![index].initialPrice!;
+                                                            quantity--;
+                                                            int? newPrice = price * quantity;
+                    
+                                                            if(quantity > 0){
+                                                               dbHelper!.updateQuantity(
+                                                              Cart(
+                                                                id: snapshot.data![index].id!,
+                                                               productId: snapshot.data![index].id!.toString(),
+                                                                productName: snapshot.data![index].productName!,
+                                                                 initialPrice: snapshot.data![index].initialPrice!,
+                                                                  unitTag: snapshot.data![index].unitTag.toString(),
+                                                                  productPrice: newPrice,
+                                                                   quantity: quantity, 
+                                                                    img: snapshot.data![index].img.toString()
+                                                                    )
+                                                            ).then((value){
+                                                               newPrice = 0;
+                                                               quantity = 0;
+                                                               cart.removeTotalPrice(double.parse(snapshot.data![index].initialPrice!.toString()));
+                                                            }).onError((Error, StackTrace){
+                                                              print(Error.toString());
+                                                            });
+                                                            }
+                                                           
+                                                        },
+                                                        child: const Icon(Icons.remove, color: Colors.white,)),
+                                                    Text  (snapshot.data![index].quantity.toString(),
+                                                      style: const TextStyle(
+                                                        fontSize: 16,
+                                                        color: Colors.white
+                                                        ),),
+                                                        InkWell(
+                                                          onTap: (){
+                                                            int quantity = snapshot.data![index].quantity!;
+                                                            int price = snapshot.data![index].initialPrice!;
+                                                            quantity++;
+                                                            int? newPrice = price * quantity;
+                    
+                                                            dbHelper!.updateQuantity(
+                                                              Cart(
+                                                                id: snapshot.data![index].id!,
+                                                               productId: snapshot.data![index].id!.toString(),
+                                                                productName: snapshot.data![index].productName!,
+                                                                 initialPrice: snapshot.data![index].initialPrice!,
+                                                                  unitTag: snapshot.data![index].unitTag.toString(),
+                                                                  productPrice: newPrice,
+                                                                   quantity: quantity, 
+                                                                    img: snapshot.data![index].img.toString()
+                                                                    )
+                                                            ).then((value){
+                                                               newPrice = 0;
+                                                               quantity = 0;
+                                                               cart.addTotalPrice(double.parse(snapshot.data![index].initialPrice!.toString()));
+                                                            }).onError((Error, StackTrace){
+                                                              print(Error.toString());
+                                                            });
+                                                          },
+                                                          child: const Icon(Icons.add, color: Colors.white,)),
+                                        
+                                      
+                                    ],
+                                  ),
+                                ),
+                      ),
                     ),
                   ),
                   
@@ -264,11 +313,11 @@ class _CartScreenState extends State<CartScreen> {
                      
                    
                      Container(),
-                     Flexible(
-                      fit: FlexFit.loose,
-                      child: Container(
+                    //  Flexible(
+                    //   fit: FlexFit.loose,
+                    //   child: Container(
               
-                     )),
+                    //  )),
                    Text(
                   "\$${snapshot.data![index].productPrice}",
                   style: const TextStyle(
@@ -311,12 +360,15 @@ class _CartScreenState extends State<CartScreen> {
                 visible: value.getTotalPrice().toStringAsFixed(2) == "0.00" ? false : true,
                 child: Column(
                   children: [
-                   ReusableWidget(title: 'Sub Total', value: r'$'+value.getTotalPrice().toStringAsFixed(2),)
+                   ReusableWidget(title: 'Sub Total', value: r'$'+value.getTotalPrice().toStringAsFixed(2),),
+                   const ReusableWidget(title: 'Discount 5%', value: r'$''20',),
+                   ReusableWidget(title: 'Total', value: r'$'+value.getTotalPrice().toStringAsFixed(2),)
                   ],
                 ),
               );
             })
         ],
+      ),
         ) ,
     );
   }
@@ -339,3 +391,12 @@ class ReusableWidget extends StatelessWidget {
     );
   }
 }
+
+  checkOutButton()  {
+   
+    return  Positioned(
+      bottom: 20,
+      child: AppLargeButton
+      (text: "Pay all bills", textColor: Colors.white,onTap: (){Get.to(()=>const PaymentPage());}, )
+      ); 
+  } 
