@@ -21,8 +21,7 @@ class AddItemPage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Add Item'),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
+      body: Expanded(
         child: Column(
           children: [
             TextField(
@@ -51,14 +50,14 @@ class AddItemPage extends StatelessWidget {
             ElevatedButton(
               onPressed: () async {
                 FirebaseFirestore.instance.collection('inventory');  
-
+        
                 // Clear the text fields after adding the item
                 _nameController.clear();
                 _descriptionController.clear();
                 _priceController.clear();
                 _quantityController.clear();
                 _imageUrlController.clear();
-
+        
                 // Optionally, navigate back or show a success message
                 Get.back();
               },
