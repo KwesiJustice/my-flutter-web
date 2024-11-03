@@ -1,66 +1,54 @@
- /*class CartModel{
-  late final int? id;
-  late final String? productId;
-  late final String? productName;
-  late final int? initialPrice;
-  late final int?  productPrice;
-  late final int? quantity;
-  late final String? uniTag;
-  late final String? image;
-}
+// 
+import 'package:flutter/material.dart';
+import 'package:pos/screens/item_screen.dart';
 
- {
-     "brand" : "KenGen Power",
-     "data"  : "12-10-11",
-     "status" : false,
-     "due" : "1000.00",
-     "more" : "pay before day breaks",
-     "img" : "images/brand1.png"
+class CartModel with ChangeNotifier {
+  final List<CartItem> _items = [];
 
-    },*/
-    class Cart {
-    final  int? id;    
-    final String? productId;
-    final String? productName;
-    final  int? initialPrice;
-    final int? productPrice;
-    final  int? quantity;
-    final  String? unitTag;
-    final  String? img; 
- 
-  
-    Cart({
-    required this.id,
-     required this.productId,
-     required this.productName, 
-     required  this.initialPrice, 
-     required this.productPrice,
-     required this.quantity,
-     required  this.unitTag, 
-     required this.img, 
-    });
-    
-    Cart.fromMap(Map<dynamic,dynamic>res)
-    : id = res['id'],
-     productId = res ["productId"],
-     productName = res ["productName"],
-     initialPrice = res ["initialPrice"],
-     productPrice = res ["productPrice"],
-     quantity = res ["quantity"],
-     unitTag = res ["unitTag"],
-     img = res ["img"];
+  List<CartItem> get items => _items;
 
-   Map<String, Object?> toMap(){
-   return{
-    'id' : id,
-    'productId' : productId,
-    'productName' : productName,
-    'initialPrice' : initialPrice,
-    'productPrice' : productPrice,
-    'quantity' : quantity,
-    'unitTag' : unitTag,
-    'image' : img,
-   };
-}
+  int get totalItems => _items.length;
 
+  double get totalAmount {
+    return _items.fold(0, (sum, cartItem) => sum + cartItem.item.price * cartItem.quantity);
+  }
+
+  void addItem(Item item) {
+    int index = _items.indexWhere((cartItem) => cartItem.item.id == item.id);
+    if (index != -1) {
+      // If item already exists in cart, increase the quantity
+      _items[index].quantity++;
+    } else {
+      // Otherwise, add a new CartItem with quantity 1
+      _items.add(CartItem(item: item, quantity: 1));
     }
+    notifyListeners();
+  }
+
+  void removeItem(Item item) {
+    _items.removeWhere((cartItem) => cartItem.item.id == item.id);
+    notifyListeners();
+  }
+
+  void updateQuantity(Item item, int quantity) {
+    int index = _items.indexWhere((cartItem) => cartItem.item.id == item.id);
+    if (index != -1) {
+      _items[index].quantity = quantity;
+      notifyListeners();
+    }
+  }
+
+  void clearCart() {
+    _items.clear();
+    notifyListeners();
+  }
+}
+
+class CartItem {
+  final Item item;
+  int quantity;
+
+  CartItem({required this.item, required this.quantity});
+  
+}
+

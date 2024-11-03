@@ -112,7 +112,7 @@ class _SignUpPageState extends State<SignUpPage> {
                         Navigator.pushAndRemoveUntil(
                             context,
                             MaterialPageRoute(
-                                builder: (context) => const LoginPage()),
+                                builder: (context) => const SignUpPage()),
                             (route) => false);
                       },
                       child: const Text(

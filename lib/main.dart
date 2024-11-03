@@ -11,6 +11,9 @@ import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
 import 'package:pos/models/inventory_model.dart';
 import 'package:pos/models/payment_model.dart';
 import 'package:pos/provider/cart_provider.dart';
+import 'package:pos/screens/cart_screen.dart';
+import 'package:pos/screens/qr_scanner.dart';
+import 'package:pos/screens/register_product.dart';
 import 'package:provider/provider.dart';
 
 
@@ -69,14 +72,16 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
 
       title: 'POS',
+      home: LoginPage(),
+
      routes: {
-        '/': (context) => const SplashScreen(
-          // Here, you can decide whether to show the LoginPage or HomePage based on user authentication
-          child: LoginPage(),
-        ),
+        
         '/login': (context) => const LoginPage(),
         '/signUp': (context) => const SignUpPage(),
-        '/home': (context) => const InventoryManagementaPage(),
+       // '/home': (context) => const InventoryManagementaPage(),
+          '/register_product': (context) => const ProductRegistrationScreen(),
+        '/scan_product': (context) => QRScannerScreen(),
+        '/cart': (context) => CartScreen(),
        // '/home': (context) => const PaymentPage(),
        // '/counter': (context) => const CounterPage()
       },
