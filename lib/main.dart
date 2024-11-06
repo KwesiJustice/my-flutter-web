@@ -54,7 +54,7 @@ Future<void> main()     async {
         amount: 10.00)),
 
         
-      ChangeNotifierProvider(create: (_) => CartProvider()),
+ //     ChangeNotifierProvider(create: (_) => CartProvider()),
 
       ],
     child : const MyApp(),
@@ -72,22 +72,36 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
 
       title: 'POS',
-      home: LoginPage(),
+     // home: LoginPage(),
+      initialRoute: '/login',
 
-     routes: {
+     getPages: [
         
-        '/login': (context) => const LoginPage(),
-        '/signUp': (context) => const SignUpPage(),
+         GetPage(name:  '/login', page: () => const LoginPage()),
+        GetPage(name:  '/signUp', page: () => const SignUpPage()),
        // '/home': (context) => const InventoryManagementaPage(),
-          '/register_product': (context) => const ProductRegistrationScreen(),
-        '/scan_product': (context) => QRScannerScreen(),
-        '/cart': (context) => CartScreen(),
+         GetPage(name:  '/home', page: ( ) => const ProductRegistrationScreen()),
+       GetPage(name:  '/scan_product', page: ( ) => QRScannerScreen()),
+       GetPage(name:  '/cart', page: ( ) => CartScreen()),
        // '/home': (context) => const PaymentPage(),
        // '/counter': (context) => const CounterPage()
-      },
+     ],
+      unknownRoute: GetPage(name: '/notfound', page: () => UnknownRouteScreen()),
     );
   }
-} 
+}
+
+class UnknownRouteScreen extends StatelessWidget {
+  const UnknownRouteScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text("Unknown Route")),
+      body: Center(child: Text("404: Route Not Found")),
+    );
+  }
+}
 /*
 class CounterPage extends StatefulWidget {
   const CounterPage({super.key});

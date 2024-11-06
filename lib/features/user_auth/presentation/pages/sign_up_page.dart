@@ -129,16 +129,24 @@ class _SignUpPageState extends State<SignUpPage> {
     );
   }
 
-  void _signUp() async {
+    void _signUp() async {
+    if (_emailController.text.isEmpty ||
+        _passwordController.text.isEmpty ||
+        _usernameController.text.isEmpty) {
+      showToast(message: "Please fill out all fields");
+      return;
+    }
 
 setState(() {
   isSigningUp = true;
 });
 
-    String email = _emailController.text;
+    String email = _emailController.text.trim();
     String password = _passwordController.text;
+     String username = _usernameController.text.trim();
 
-    User? user = await _auth.signUpWithEmailAndPassword(email, password);
+
+    User? user = await _auth.signUpWithEmailAndPassword(email, password, username);
 
 setState(() {
   isSigningUp = false;
@@ -147,7 +155,7 @@ setState(() {
       showToast(message: "User is successfully created");
       Navigator.pushNamed(context, "/home");
     } else {
-      showToast(message: "Some error happend");
+      showToast(message: "An error occurred. Please try again.");
     }
   }
 } 
