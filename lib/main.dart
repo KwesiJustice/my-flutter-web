@@ -12,6 +12,7 @@ import 'package:pos/models/inventory_model.dart';
 import 'package:pos/models/payment_model.dart';
 import 'package:pos/provider/cart_provider.dart';
 import 'package:pos/screens/cart_screen.dart';
+import 'package:pos/screens/qr_code_display_screen.dart';
 import 'package:pos/screens/qr_scanner.dart';
 import 'package:pos/screens/register_product.dart';
 import 'package:provider/provider.dart';
@@ -47,14 +48,15 @@ Future<void> main()     async {
     MultiProvider(
       providers:  [
       ChangeNotifierProvider(create: (_) => Inventory()),
-      ChangeNotifierProvider<PaymentModel>(create: (_) => PaymentModel(paymentMethod: '', 
+      ChangeNotifierProvider<PaymentModel>(create: (_) => PaymentModel(
+      paymentMethod: '', 
       cardNumber: '', 
       expirationDate: '',
        cvv: '',
         amount: 10.00)),
 
         
- //     ChangeNotifierProvider(create: (_) => CartProvider()),
+      ChangeNotifierProvider(create: (_) => CartProvider()),
 
       ],
     child : const MyApp(),
@@ -83,6 +85,8 @@ class MyApp extends StatelessWidget {
          GetPage(name:  '/home', page: ( ) => const ProductRegistrationScreen()),
        GetPage(name:  '/scan_product', page: ( ) => QRScannerScreen()),
        GetPage(name:  '/cart', page: ( ) => CartScreen()),
+       GetPage(name: '/payment', page: () => const PaymentScreen()),
+        GetPage(name: '/qrDisplay', page: () => const QRCodeDisplayScreen(scannedQRCodes: [],)),
        // '/home': (context) => const PaymentPage(),
        // '/counter': (context) => const CounterPage()
      ],
