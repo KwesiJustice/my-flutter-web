@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:pos/screens/product_list_screen.dart';
 import 'package:pos/screens/qr_code_display_screen.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:flutter_barcode_scanner/flutter_barcode_scanner.dart';
-
+import 'package:path_provider/path_provider.dart';
 
 class ProductRegistrationScreen extends StatefulWidget {
   const ProductRegistrationScreen({super.key});
@@ -21,8 +21,22 @@ class _ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
   final _quantityController = TextEditingController();
   final ScreenshotController screenshotController = ScreenshotController();
   String? _generatedQRCode;
-  List<String> _scannedQRCodes = []; // Store multiple scanned QR codes
+  List<String> _scannedQRCodes = [];
 
+  // Utility method to build text fields
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String labelText,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return TextField(
+      controller: controller,
+      decoration: InputDecoration(labelText: labelText),
+      keyboardType: keyboardType,
+    );
+  }
+
+  // Method to register product and generate QR code
   Future<void> _registerProduct() async {
     final name = _nameController.text;
     final priceText = _priceController.text;
@@ -55,6 +69,10 @@ class _ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
         _descriptionController.clear();
         _quantityController.clear();
       });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Product registered successfully!")),
+      );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Invalid price or quantity format")),
@@ -62,6 +80,7 @@ class _ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
     }
   }
 
+  // Method to scan QR code
   Future<void> _scanQRCode() async {
     try {
       String scannedCode = await FlutterBarcodeScanner.scanBarcode(
@@ -73,7 +92,7 @@ class _ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
 
       if (scannedCode != '-1') {
         setState(() {
-          _scannedQRCodes.add(scannedCode); // Add each scanned code to the list
+          _scannedQRCodes.add(scannedCode);
         });
       }
     } catch (e) {
@@ -83,11 +102,31 @@ class _ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
     }
   }
 
+  // Method to capture screenshot of QR code
+ List<String> _savedQRCodePaths = [];
+
+Future<void> _captureQRCodeScreenshot() async {
+  if (_generatedQRCode != null) {
+    final directory = await getApplicationDocumentsDirectory();
+    final imagePath = '${directory.path}/${_generatedQRCode!}.png';
+    await screenshotController.captureAndSave(
+      directory.path,
+      fileName: '${_generatedQRCode!}.png',
+    );
+    setState(() {
+      _savedQRCodePaths.add(imagePath);  // Store the path of the saved QR code image
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("QR Code saved at $imagePath")),
+    );
+  }
+}
+
   void _navigateToQRCodeDisplayScreen() {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => QRCodeDisplayScreen(scannedQRCodes: _scannedQRCodes),
+        builder: (context) => QRCodeDisplayScreen(scannedQRCodes: _savedQRCodePaths),
       ),
     );
   }
@@ -100,22 +139,16 @@ class _ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            TextField(
-              controller: _nameController,
-              decoration: const InputDecoration(labelText: "Product Name"),
-            ),
-            TextField(
+            _buildTextField(controller: _nameController, labelText: "Product Name"),
+            _buildTextField(
               controller: _priceController,
-              decoration: const InputDecoration(labelText: "Price"),
+              labelText: "Price",
               keyboardType: TextInputType.number,
             ),
-            TextField(
-              controller: _descriptionController,
-              decoration: const InputDecoration(labelText: "Description"),
-            ),
-            TextField(
+            _buildTextField(controller: _descriptionController, labelText: "Description"),
+            _buildTextField(
               controller: _quantityController,
-              decoration: const InputDecoration(labelText: "Quantity"),
+              labelText: "Quantity",
               keyboardType: TextInputType.number,
             ),
             const SizedBox(height: 16.0),
@@ -135,6 +168,11 @@ class _ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
                       version: QrVersions.auto,
                       size: 200.0,
                     ),
+                    const SizedBox(height: 10),
+                    ElevatedButton(
+                      onPressed: _captureQRCodeScreenshot,
+                      child: const Text("Save QR Code"),
+                    ),
                   ],
                 ),
               ),
@@ -148,6 +186,16 @@ class _ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
               onPressed: _navigateToQRCodeDisplayScreen,
               child: const Text("Show Scanned QR Codes"),
             ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => ProductListScreen()),
+    );
+  },
+  child: const Text("List of All Products"),
+),
           ],
         ),
       ),
