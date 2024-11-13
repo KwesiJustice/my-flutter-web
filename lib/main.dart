@@ -84,7 +84,7 @@ class MyApp extends StatelessWidget {
        // '/home': (context) => const InventoryManagementaPage(),
          GetPage(name:  '/home', page: ( ) => const ProductRegistrationScreen()),
        GetPage(name:  '/scan_product', page: ( ) => QRScannerScreen()),
-       GetPage(name:  '/cart', page: ( ) => CartScreen(cart: [],)),
+       GetPage(name:  '/cart', page: ( ) => CartScreen(cart: [], cartItems: [],)),
        GetPage(name: '/payment', page: () => const PaymentScreen()),
         GetPage(name: '/qrDisplay', page: () => const QRCodeDisplayScreen(scannedQRCodes: [],)),
        // '/home': (context) => const PaymentPage(),

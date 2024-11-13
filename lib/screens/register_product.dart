@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:pos/screens/cart_screen.dart';
 import 'package:pos/screens/product_list_screen.dart';
 import 'package:pos/screens/qr_code_display_screen.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -196,6 +197,17 @@ Future<void> _captureQRCodeScreenshot() async {
   },
   child: const Text("List of All Products"),
 ),
+  const SizedBox(height: 20),
+            // Button to navigate to CartScreen
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => CartScreen(cartItems: [], cart: [],)),
+                );
+              },
+              child: const Text("Go to Cart"),
+            ),
           ],
         ),
       ),
