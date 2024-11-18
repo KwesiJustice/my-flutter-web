@@ -54,6 +54,7 @@ dependencies:
   printing: ^5.13.4
   qr_code_scanner: ^1.0.1
   screenshot: ^3.0.0
+  barcode: ^2.2.8
 
 
 dev_dependencies:

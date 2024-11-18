@@ -1,8 +1,13 @@
+import 'package:barcode/barcode.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_barcode_scanner/flutter_barcode_scanner.dart';
 import 'package:pos/screens/cart_screen.dart';
 
 class ProductListScreen extends StatefulWidget {
+  const ProductListScreen({super.key});
+
   @override
   _ProductListScreenState createState() => _ProductListScreenState();
 }
@@ -10,15 +15,43 @@ class ProductListScreen extends StatefulWidget {
 class _ProductListScreenState extends State<ProductListScreen> {
   final List<Map<String, dynamic>> _cart = []; // List to hold cart items
 
+  // Generate a barcode and save it to Firestore with document ID mapping
+  Future<void> _generateAndSaveBarcode(String productId) async {
+    final Barcode barcode = Barcode.code128();
+    final String barcodeData = productId; // Use product ID as barcode data
+
+    // Generate barcode as SVG
+    final String barcodeSvg = barcode.toSvg(
+      barcodeData,
+      width: 200,
+      height: 80,
+    );
+
+    // Save barcode SVG as string in Firestore
+    await FirebaseFirestore.instance
+        .collection('products')
+        .doc(productId)
+        .update({'barcode': barcodeSvg});
+  }
+
   // Fetch products from Firestore
   Future<List<Map<String, dynamic>>> _fetchProducts() async {
     final snapshot = await FirebaseFirestore.instance.collection('products').get();
+        for (var doc in snapshot.docs) {
+      final data = doc.data();
+      // Check if product already has a barcode
+      if (!data.containsKey('barcode') || data['barcode'] == null) {
+        // Generate and save barcode if not present
+        await _generateAndSaveBarcode(doc.id);
+      }
+    }
     return snapshot.docs.map((doc) {
       return {
         'id': doc.id,
         'name': doc['name'],
         'price': doc['price'],
         'quantity': doc['quantity'],
+        
       };
     }).toList();
   }
@@ -45,6 +78,40 @@ class _ProductListScreenState extends State<ProductListScreen> {
         });
       }
     });
+  }
+
+  // Scan QR code and add the corresponding product to the cart
+  Future<void> _scanQRCode() async {
+    try {
+      String qrCode = await FlutterBarcodeScanner.scanBarcode(
+        '#ff6666', 'Cancel', true, ScanMode.QR);
+
+      if (qrCode != '-1') {
+        // Fetch product based on scanned QR code
+        DocumentSnapshot productSnapshot = await FirebaseFirestore.instance
+            .collection('products')
+            .doc(qrCode)
+            .get();
+
+        if (productSnapshot.exists) {
+          var productData = productSnapshot.data() as Map<String, dynamic>;
+          _addToCart({
+            'id': productSnapshot.id,
+            'name': productData['name'],
+            'price': productData['price'],
+            'quantity': 1, // Start with quantity 1 if adding new product
+          });
+        } else {
+          if (kDebugMode) {
+            print("Product not found.");
+          }
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('Error scanning QR code: $e');
+      }
+    }
   }
 
   // Edit a product's details
@@ -168,6 +235,11 @@ class _ProductListScreenState extends State<ProductListScreen> {
             },
           );
         },
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _scanQRCode,
+        tooltip: 'Scan Product QR Code',
+        child: Icon(Icons.qr_code_scanner),
       ),
     );
   }
