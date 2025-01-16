@@ -5,7 +5,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:pos/features/user_auth/firebase_auth_implementation/firebase_auth_services.dart';
-import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
 import 'package:pos/features/user_auth/presentation/widgets/form_container_widget.dart';
 import 'package:pos/global/toast.dart';
 

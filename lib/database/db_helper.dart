@@ -1,87 +1,85 @@
-
-// import 'dart:io' as io;
-// import 'package:pos/models/cart_model.dart';
-// import 'package:sqflite/sqflite.dart';
-// //import 'package:Cart/Cart.dart';
-// import 'package:path/path.dart';
-// import 'package:path_provider/path_provider.dart';
-
-// class DBHelper{
-   
-//   static Database? _db;
-//   Future<Database?> get db async{
-//     if(_db != null){
-//       return _db!;
-//     }
-
-//     _db = await initDatabase();
-//     return _db;
-//   }
-//     initDatabase() async {
-//       io.Directory documentDirectory = await getApplicationDocumentsDirectory();
-//       String path = join(documentDirectory.path, 'cart.db');
-//       var db = await openDatabase(path, version: 1, onCreate:_onCreate,);
-//       return db;
-//   }
-
-//   _onCreate(Database db, int version) async {
-//    await db.execute(
-//      'CREATE TABLE cart (id INTEGER PRIMARY KEY, productId VARCHAR UNIQUE, productName TEXT, initialPrice INTEGER, productPrice INTEGER, quantity INTEGER, unitTag TEXT, image TEXT)'
-//    );
-//   }
-
-//   Future<Cart> insert(Cart cart) async {
-//     print(cart.toMap());
-//     var dbClient = await db;
-//     await dbClient!.insert('cart', cart.toMap());
-//     return cart;
-//   }
-//    Future<List<Cart>> getCartList() async {
-//     var dbClient = await db;
-//     final List<Map<String, Object?>> queryResult = await dbClient!.query('cart');
-//     return queryResult.map((e) => Cart.fromMap(e)).toList();
-    
-
-//   }
-
-//     Future<int>delete  (int id)   async {
-//     var dbClient = await db;
-//     return  await dbClient!.delete( 
-//     'cart',
-//     where: 'id = ?',
-//     whereArgs: [id]
-//     );
-//   }
-//    Future<int> updateQuantity  (Cart cart )   async {
-//     var dbClient = await db;
-//     return  await dbClient!.update( 
-//     'cart',
-//      cart.toMap(),
-//      where: 'id = ?',
-//     whereArgs: [cart.id]
-//     );
-//   }
-// }
-
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
-class DatabaseService {
+// Transaction model class to structure transaction details
+class Transaction {
+  final String transactionId;
+  final String paymentMethod;
+  final double amount;
+  final DateTime timestamp;
+  final List<Map<String, dynamic>> products;
 
+  Transaction({
+    required this.transactionId,
+    required this.paymentMethod,
+    required this.amount,
+    required this.timestamp,
+    required this.products,
+  });
 
-  final String uid;
-  DatabaseService({required this.uid});
- // final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  // collection reference
-  final CollectionReference pranaCollection = FirebaseFirestore.instance.collection('Prana');
-
-  Future updateProductData(String name, int price, int quantity) async{
-
-   return await pranaCollection.doc(uid).set({
-    'name' : name,
-    'price' : price,
-    'quantity' : quantity,
-
-   });
+  Map<String, dynamic> toMap() {
+    return {
+      'transactionId': transactionId,
+      'paymentMethod': paymentMethod,
+      'amount': amount,
+      'timestamp': timestamp,
+      'products': products,
+    };
   }
 
+  factory Transaction.fromMap(Map<String, dynamic> map) {
+    return Transaction(
+      transactionId: map['transactionId'],
+      paymentMethod: map['paymentMethod'],
+      amount: map['amount'],
+      timestamp: (map['timestamp'] as Timestamp).toDate(),
+      products: List<Map<String, dynamic>>.from(map['products']),
+    );
+  }
+}
+
+class DatabaseService {
+  final String uid;
+  DatabaseService({required this.uid});
+
+  // Firestore collection references
+  final CollectionReference pranaCollection =
+      FirebaseFirestore.instance.collection('Prana');
+  final CollectionReference transactionsCollection =
+      FirebaseFirestore.instance.collection('transactions');
+
+  // Update product data (only updates specific fields)
+  Future updateProductData(String name, int price, int quantity) async {
+    try {
+      await pranaCollection.doc(uid).update({
+        'name': name,
+        'price': price,
+        'quantity': quantity,
+      });
+      if (kDebugMode) {
+        print("Product updated successfully.");
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print("Error updating product: $e");
+      }
+    }
+  }
+
+  // Store transaction details in Firestore
+  Future<void> storeTransaction(Transaction transaction) async {
+    try {
+      // Storing transaction data to Firestore with a unique transaction ID
+      await transactionsCollection
+          .doc(transaction.transactionId)
+          .set(transaction.toMap());
+      if (kDebugMode) {
+        print("Transaction stored successfully.");
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print("Error storing transaction: $e");
+      }
+    }
+  }
 }

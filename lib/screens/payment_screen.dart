@@ -1,67 +1,57 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:pos/models/payment_model.dart';
-import 'package:provider/provider.dart';
+import 'package:pos/services/paypal_service.dart';
 
 class PaymentScreen extends StatelessWidget {
-  const PaymentScreen({super.key});
+  final PayPalService paypalService = PayPalService();
+
+  PaymentScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    TextEditingController amountController = TextEditingController();
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Payment'),
-      ),
-      body: Consumer<PaymentModel>(
-        builder: (context, payment, child) {
-          return Form(
-            child: Column(
-              children: [
-                TextFormField(
-                  decoration: const InputDecoration(labelText: 'Payment Method'),
-                  initialValue: payment.paymentMethod,
-                  onChanged: (value) {
-                    payment.setPaymentMethod(value);
-                  },
-                ),
-                TextFormField(
-                  decoration: const InputDecoration(labelText: 'Card Number'),
-                  initialValue: payment.cardNumber,
-                  onChanged: (value) {
-                    payment.setCardNumber(value);
-                  },
-                ),
-                TextFormField(
-                  decoration: const InputDecoration(labelText: 'Expiration Date'),
-                  initialValue: payment.expirationDate,
-                  onChanged: (value) {
-                    payment.setExpirationDate(value);
-                  },
-                ),
-                TextFormField(
-                  decoration: const InputDecoration(labelText: 'CVV'),
-                  initialValue: payment.cvv,
-                  onChanged: (value) {
-                    payment.setCvv(value);
-                  },
-                ),
-                TextFormField(
-                  decoration: const InputDecoration(labelText: 'Amount'),
-                  initialValue: payment.amount.toString(),
-                  onChanged: (value) {
-                    payment.setAmount(double.parse(value));
-                  },
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    await payment.processPayment();
-                    // Navigate to payment success screen
-                  },
-                  child: const Text('Pay'),
-                ),
-              ],
+      appBar: AppBar(title: const Text('Pay with PayPal')),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            TextField(
+              controller: amountController,
+              decoration: const InputDecoration(labelText: 'Enter Amount'),
+              keyboardType: TextInputType.number,
             ),
-          );
-        },
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: () async {
+                double amount = double.tryParse(amountController.text) ?? 0.0;
+                if (amount > 0) {
+                  var payment = await paypalService.createPayment(amount);
+                  if (payment != null) {
+                    // Extract the approval URL
+                    String approvalUrl = payment["links"]
+                        .firstWhere((link) => link["rel"] == "approval_url")["href"];
+                    
+                    // Open the approval URL in a web view or browser
+                    if (kDebugMode) {
+                      print("Payment Approval URL: $approvalUrl");
+                    }
+                  } else {
+                    if (kDebugMode) {
+                      print("Payment creation failed.");
+                    }
+                  }
+                } else {
+                  if (kDebugMode) {
+                    print("Enter a valid amount.");
+                  }
+                }
+              },
+              child: const Text('Pay with PayPal'),
+            ),
+          ],
+        ),
       ),
     );
   }

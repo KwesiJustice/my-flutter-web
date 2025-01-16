@@ -3,10 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:pos/features/app/splash_screen/splash_screen.dart';
-import 'package:pos/features/user_auth/presentation/pages/home_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
-// import 'package:pos/features/user_auth/presentation/pages/payment_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
 import 'package:pos/models/inventory_model.dart';
 import 'package:pos/models/payment_model.dart';
@@ -35,7 +32,9 @@ Future<void> main()     async {
    await Firebase.initializeApp();
   }
   }catch (e) {
-    print('Error initializing Firebase: $e');
+    if (kDebugMode) {
+      print('Error initializing Firebase: $e');
+    }
     runApp(MaterialApp(
       home: Scaffold(
         body: Center(child: Text('Error initializing Firebase: $e')),
@@ -81,14 +80,11 @@ class MyApp extends StatelessWidget {
         
          GetPage(name:  '/login', page: () => const LoginPage()),
         GetPage(name:  '/signUp', page: () => const SignUpPage()),
-       // '/home': (context) => const InventoryManagementaPage(),
          GetPage(name:  '/home', page: ( ) => const ProductRegistrationScreen()),
        GetPage(name:  '/scan_product', page: ( ) => QRScannerScreen()),
        GetPage(name:  '/cart', page: ( ) => CartScreen(cart: [], cartItems: [],)),
        GetPage(name: '/payment', page: () => const PaymentScreen()),
         GetPage(name: '/qrDisplay', page: () => const QRCodeDisplayScreen(scannedQRCodes: [],)),
-       // '/home': (context) => const PaymentPage(),
-       // '/counter': (context) => const CounterPage()
      ],
       unknownRoute: GetPage(name: '/notfound', page: () => UnknownRouteScreen()),
     );
@@ -106,41 +102,4 @@ class UnknownRouteScreen extends StatelessWidget {
     );
   }
 }
-/*
-class CounterPage extends StatefulWidget {
-  const CounterPage({super.key});
-
-  @override
-  // ignore: library_private_types_in_public_api
-  _CounterPageState createState() => _CounterPageState();
-}
-
-class _CounterPageState extends State<CounterPage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      _counter++;
-    });
-  } 
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Text(
-              '$_counter', // This is the Text widget that displays the counter value
-            ),
-            FloatingActionButton(
-              onPressed: _incrementCounter,
-              child: const Icon(Icons.add),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-} */
+ 

@@ -9,6 +9,7 @@ class ProductListScreen extends StatefulWidget {
   const ProductListScreen({super.key});
 
   @override
+  // ignore: library_private_types_in_public_api
   _ProductListScreenState createState() => _ProductListScreenState();
 }
 
@@ -169,7 +170,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                   product['price'] = price;
                   product['quantity'] = quantity;
                 });
-
+                 
                 Navigator.of(context).pop();
               },
               child: const Text('Save'),
