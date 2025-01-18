@@ -1,16 +1,14 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter_paypal_checkout/flutter_paypal_checkout.dart';
-import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf/pdf.dart';
-import 'package:pos/screens/paypal_payment_screen.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 class CartScreen extends StatefulWidget {
   final List<Map<String, dynamic>> cartItems;
 
-  const CartScreen({super.key, required this.cartItems, required List cart});
+  const CartScreen({Key? key, required this.cartItems, required List cart})
+      : super(key: key);
 
   @override
   _CartScreenState createState() => _CartScreenState();
@@ -20,12 +18,37 @@ class _CartScreenState extends State<CartScreen> {
   late List<Map<String, dynamic>> _cartItems;
   String? _selectedPaymentMethod;
   double _totalAmount = 0.0;
+  double? amountReceived;
+  double? balance;
 
   @override
   void initState() {
     super.initState();
     _cartItems = List.from(widget.cartItems);
     _calculateTotal();
+  }
+
+  void _updateItemQuantity(Map<String, dynamic> item, int quantityChange) {
+    setState(() {
+      if (item['quantity'] + quantityChange > 0) {
+        item['quantity'] += quantityChange;
+        _calculateTotal();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Quantity cannot be less than 1")),
+        );
+      }
+    });
+  }
+
+  void _removeItemFromCart(Map<String, dynamic> item) {
+    setState(() {
+      _cartItems.remove(item);
+      _calculateTotal();
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("${item['name']} removed from cart")),
+    );
   }
 
   void _calculateTotal() {
@@ -38,65 +61,89 @@ class _CartScreenState extends State<CartScreen> {
     });
   }
 
-  void _updateItemQuantity(Map<String, dynamic> item, int quantityChange) {
-    setState(() {
-      if (item['quantity'] + quantityChange >= 0) {
-        item['quantity'] += quantityChange;
-        _calculateTotal();
-      }
-    });
-  }
-
-  void _removeItemFromCart(Map<String, dynamic> item) {
-    setState(() {
-      _cartItems.remove(item);
-      _calculateTotal();
-    });
-  }
-
   Future<void> _checkout() async {
     if (_selectedPaymentMethod == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Please select a payment method")),
+        const SnackBar(content: Text("Please select a payment method")),
       );
       return;
     }
 
     if (_selectedPaymentMethod == "Cash") {
-      bool isConfirmed = await _confirmCashPayment();
+      bool isConfirmed = await _handleCashPayment();
       if (isConfirmed) {
         await _processPayment("Cash");
         _generateReceipt();
       }
-    } else if (_selectedPaymentMethod == "PayPal") {
-      _processPayPalPayment();
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text("Payment successful with $_selectedPaymentMethod!")),
-      );
-      Navigator.pop(context);
+      await _processPayment(_selectedPaymentMethod!);
+      _generateReceipt();
     }
   }
 
-  Future<bool> _confirmCashPayment() async {
+  Future<bool> _handleCashPayment() async {
     return await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
-            title: Text("Confirm Cash Payment"),
-            content: Text(
-                "Total amount: \$${_totalAmount.toStringAsFixed(2)}. Proceed with cash payment?"),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: Text("Cancel"),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: Text("Confirm"),
-              ),
-            ],
-          ),
+          builder: (context) {
+            return StatefulBuilder(
+              builder: (context, setState) {
+                return AlertDialog(
+                  title: const Text("Cash Payment"),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                          "Total amount to be paid: \$${_totalAmount.toStringAsFixed(2)}"),
+                      const SizedBox(height: 16),
+                      TextField(
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: "Enter amount received",
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (value) {
+                          setState(() {
+                            amountReceived = double.tryParse(value);
+                            balance = (amountReceived ?? 0) - _totalAmount;
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      if (balance != null)
+                        Text(
+                          balance! >= 0
+                              ? "Change to return: \$${balance!.toStringAsFixed(2)}"
+                              : "Insufficient amount received.",
+                          style: TextStyle(
+                            color: balance! >= 0 ? Colors.green : Colors.red,
+                          ),
+                        ),
+                    ],
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      child: const Text("Cancel"),
+                    ),
+                    ElevatedButton(
+                      onPressed: () {
+                        if (balance != null && balance! >= 0) {
+                          Navigator.of(context).pop(true);
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content:
+                                    Text("Amount received is insufficient")),
+                          );
+                        }
+                      },
+                      child: const Text("Confirm"),
+                    ),
+                  ],
+                );
+              },
+            );
+          },
         ) ??
         false;
   }
@@ -137,24 +184,6 @@ class _CartScreenState extends State<CartScreen> {
     }
   }
 
-  void _processPayPalPayment() async {
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => PaypalPaymentScreen(
-          paymentUrl:
-              "https://www.sandbox.paypal.com/cgi-bin/webscr?cmd=_xclick&business=your-paypal-email&amount=$_totalAmount&currency_code=USD&item_name=Payment for items in cart",
-        ),
-      ),
-    );
-
-    if (result != null) {
-      if (kDebugMode) {
-        print("PayPal Result: $result");
-      }
-    }
-  }
-
   Future<void> _generateReceipt() async {
     final pdf = pw.Document();
 
@@ -174,24 +203,27 @@ class _CartScreenState extends State<CartScreen> {
               pw.Text("Items:",
                   style: pw.TextStyle(
                       fontSize: 18, fontWeight: pw.FontWeight.bold)),
-              pw.ListView.builder(
-                itemCount: _cartItems.length,
-                itemBuilder: (context, index) {
-                  final item = _cartItems[index];
-                  return pw.Row(
-                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                    children: [
-                      pw.Text("${item['name']}"),
-                      pw.Text("x${item['quantity']}"),
-                      pw.Text(
-                          "\$${(item['price'] * item['quantity']).toStringAsFixed(2)}"),
-                    ],
-                  );
-                },
-              ),
+              ..._cartItems.map((item) {
+                return pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text("${item['name']}"),
+                    pw.Text("x${item['quantity']}"),
+                    pw.Text(
+                        "\$${(item['price'] * item['quantity']).toStringAsFixed(2)}"),
+                  ],
+                );
+              }).toList(),
               pw.Divider(),
               pw.Text("Total: \$${_totalAmount.toStringAsFixed(2)}",
-                  style: pw.TextStyle(fontSize: 18)),
+                  style: pw.TextStyle(
+                      fontSize: 18, fontWeight: pw.FontWeight.bold)),
+              if (_selectedPaymentMethod == "Cash") ...[
+                pw.SizedBox(height: 8),
+                pw.Text(
+                    "Amount Received: \$${amountReceived?.toStringAsFixed(2) ?? '0.00'}"),
+                pw.Text("Change: \$${balance?.toStringAsFixed(2) ?? '0.00'}"),
+              ],
             ],
           );
         },
@@ -222,33 +254,55 @@ class _CartScreenState extends State<CartScreen> {
                     title: Text(item['name']),
                     subtitle:
                         Text("Price: \$${item['price']} x ${item['quantity']}"),
-                    trailing: Text(
-                        "\$${(item['price'] * item['quantity']).toStringAsFixed(2)}"),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: "Decrease Quantity",
+                          icon: const Icon(Icons.remove, color: Colors.red),
+                          onPressed: () => _updateItemQuantity(item, -1),
+                        ),
+                        Text(item['quantity'].toString(),
+                            style: const TextStyle(fontSize: 16)),
+                        IconButton(
+                          tooltip: "Increase Quantity",
+                          icon: const Icon(Icons.add, color: Colors.green),
+                          onPressed: () => _updateItemQuantity(item, 1),
+                        ),
+                        IconButton(
+                          tooltip: "Remove Item",
+                          icon: const Icon(Icons.delete, color: Colors.black),
+                          onPressed: () => _removeItemFromCart(item),
+                        ),
+                      ],
+                    ),
                   );
                 },
               ),
             ),
-            Divider(),
+            const Divider(),
             Text("Total Amount: \$$_totalAmount",
                 style:
                     const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             const Text("Select Payment Method:"),
             RadioListTile<String>(
-                title: Text("Cash"),
-                value: "Cash",
-                groupValue: _selectedPaymentMethod,
-                onChanged: (value) =>
-                    setState(() => _selectedPaymentMethod = value)),
+              title: const Text("Cash"),
+              value: "Cash",
+              groupValue: _selectedPaymentMethod,
+              onChanged: (value) =>
+                  setState(() => _selectedPaymentMethod = value),
+            ),
             RadioListTile<String>(
-                title: Text("PayPal"),
-                value: "PayPal",
-                groupValue: _selectedPaymentMethod,
-                onChanged: (value) =>
-                    setState(() => _selectedPaymentMethod = value)),
+              title: const Text("Other"),
+              value: "Other",
+              groupValue: _selectedPaymentMethod,
+              onChanged: (value) =>
+                  setState(() => _selectedPaymentMethod = value),
+            ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: _checkout,
-              child: Text("Proceed to Payment"),
+              child: const Text("Proceed to Payment"),
             ),
           ],
         ),
