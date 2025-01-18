@@ -4,7 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class EditProductScreen extends StatefulWidget {
   final String productId;
 
-  const EditProductScreen({super.key, required this.productId});
+  const EditProductScreen({Key? key, required this.productId}) : super(key: key);
 
   @override
   _EditProductScreenState createState() => _EditProductScreenState();
@@ -26,11 +26,11 @@ class _EditProductScreenState extends State<EditProductScreen> {
         'price': price,
         'quantity': quantity,
       });
-      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Product updated successfully")),
       );
-      
+
       Navigator.pop(context);
     }
   }

@@ -3,7 +3,8 @@ import 'package:pos/models/receipt_model.dart';
 import 'package:provider/provider.dart';
 
 class ReceiptScreen extends StatelessWidget {
-  const ReceiptScreen({super.key, required ReceiptModel receiptModel});
+  // Receiving the receipt model directly via constructor
+  const ReceiptScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +26,8 @@ class ReceiptScreen extends StatelessWidget {
                 title: Text('Payment Method: ${receipt.paymentMethod}'),
               ),
               ListTile(
-                title: Text('Total Amount: \$${receipt.totalAmount}'),
+                title: Text(
+                    'Total Amount: \$${receipt.totalAmount.toStringAsFixed(2)}'),
               ),
               ListView.builder(
                 shrinkWrap: true,
@@ -36,7 +38,8 @@ class ReceiptScreen extends StatelessWidget {
                   return ListTile(
                     title: Text(item.itemName),
                     subtitle: Text('Quantity: ${item.quantity}'),
-                    trailing: Text('\$${item.price}'),
+                    trailing: Text(
+                        '\$${(item.price * item.quantity).toStringAsFixed(2)}'),
                   );
                 },
               ),
@@ -47,4 +50,3 @@ class ReceiptScreen extends StatelessWidget {
     );
   }
 }
-

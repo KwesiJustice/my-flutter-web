@@ -27,4 +27,6 @@ class CartProvider with ChangeNotifier {
     }
     return total;
   }
+
+  get cart => null;
 }
