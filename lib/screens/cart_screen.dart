@@ -153,6 +153,8 @@ class _CartScreenState extends State<CartScreen> {
       await FirebaseFirestore.instance.collection('transactions').add({
         'paymentMethod': paymentMethod,
         'totalAmount': _totalAmount,
+        'amountReceived': amountReceived ?? 0.0,
+        'balance': balance ?? 0.0,
         'items': _cartItems
             .map((item) => {
                   'name': item['name'],
