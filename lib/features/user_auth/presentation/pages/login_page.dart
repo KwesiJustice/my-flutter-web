@@ -1,4 +1,3 @@
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:pos/features/user_auth/firebase_auth_implementation/firebase_auth_services.dart';
@@ -6,7 +5,7 @@ import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
 import 'package:pos/features/user_auth/presentation/widgets/form_container_widget.dart';
 import 'package:pos/global/toast.dart';
 
- class LoginPage extends StatefulWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
   @override
@@ -16,7 +15,7 @@ import 'package:pos/global/toast.dart';
 class _LoginPageState extends State<LoginPage> {
   bool _isSigning = false;
   final FirebaseAuthService _auth = FirebaseAuthService();
-   
+
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
@@ -48,6 +47,7 @@ class _LoginPageState extends State<LoginPage> {
                 height: 30,
               ),
               FormContainerWidget(
+                decoration: InputDecoration(border: OutlineInputBorder()),
                 controller: _emailController,
                 hintText: "Email",
                 isPasswordField: false,
@@ -56,6 +56,7 @@ class _LoginPageState extends State<LoginPage> {
                 height: 10,
               ),
               FormContainerWidget(
+                decoration: InputDecoration(border: OutlineInputBorder()),
                 controller: _passwordController,
                 hintText: "Password",
                 isPasswordField: true,
@@ -75,24 +76,23 @@ class _LoginPageState extends State<LoginPage> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Center(
-                    child: _isSigning ? const CircularProgressIndicator(
-                      color: Colors.white,) : const Text(
-                      "Login",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    child: _isSigning
+                        ? const CircularProgressIndicator(
+                            color: Colors.white,
+                          )
+                        : const Text(
+                            "Login",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                   ),
                 ),
               ),
-             
-
-
               const SizedBox(
                 height: 20,
               ),
-
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -104,8 +104,9 @@ class _LoginPageState extends State<LoginPage> {
                     onTap: () {
                       Navigator.pushAndRemoveUntil(
                         context,
-                        MaterialPageRoute(builder: (context) => const SignUpPage()),
-                            (route) => false,
+                        MaterialPageRoute(
+                            builder: (context) => const SignUpPage()),
+                        (route) => false,
                       );
                     },
                     child: const Text(
@@ -147,6 +148,4 @@ class _LoginPageState extends State<LoginPage> {
       showToast(message: "some error occured");
     }
   }
-
-
-} 
+}

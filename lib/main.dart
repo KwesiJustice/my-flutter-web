@@ -1,8 +1,10 @@
+import 'package:device_preview/device_preview.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
 import 'package:pos/models/inventory_model.dart';
@@ -14,6 +16,7 @@ import 'package:pos/screens/paypal_payment_screen.dart';
 import 'package:pos/screens/qr_code_display_screen.dart';
 import 'package:pos/screens/qr_scanner.dart';
 import 'package:pos/screens/register_product.dart';
+import 'package:pos/theme/theme_provider.dart';
 import 'package:provider/provider.dart';
 
 Future<void> main() async {
@@ -38,7 +41,9 @@ Future<void> main() async {
       await Firebase.initializeApp();
     }
   } catch (e) {
-    print('Error initializing Firebase: $e');
+    if (kDebugMode) {
+      print('Error initializing Firebase: $e');
+    }
     runApp(MaterialApp(
       home: Scaffold(
         body: Center(child: Text('Error initializing Firebase: $e')),
@@ -57,24 +62,51 @@ Future<void> main() async {
         ChangeNotifierProvider<PaymentModel>(create: (_) => PaymentModel()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => ReceiptModel()),
+        ChangeNotifierProvider(
+          create: (context) => ThemeProvider(),
+        )
       ],
-      child: const MyApp(),
+      child: DevicePreview(
+        builder: (context) => MyApp(),
+      ),
     ),
   );
 }
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
-
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
     return GetMaterialApp(
       debugShowCheckedModeBanner: false,
+      useInheritedMediaQuery: true,
+      locale: DevicePreview.locale(context),
+      builder: DevicePreview.appBuilder,
+      // theme: ThemeData.light(),
+      darkTheme: ThemeData.dark(),
+      themeMode: themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+
       title: 'POS',
       initialRoute: '/login',
       theme: ThemeData(
-        primarySwatch: Colors.blue,
-        visualDensity: VisualDensity.adaptivePlatformDensity,
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+            seedColor: Colors.purple, brightness: Brightness.light),
+        textTheme: TextTheme(
+          displayLarge: TextStyle(
+            fontSize: 50,
+            fontWeight: FontWeight.bold,
+          ),
+          titleLarge: GoogleFonts.oswald(
+            textStyle: Theme.of(context).textTheme.displayLarge,
+            fontSize: 48,
+            fontWeight: FontWeight.w700,
+            fontStyle: FontStyle.italic,
+          ),
+          bodyMedium: GoogleFonts.merriweather(),
+          displaySmall: GoogleFonts.pacifico(),
+        ),
       ),
       getPages: [
         GetPage(name: '/login', page: () => const LoginPage()),

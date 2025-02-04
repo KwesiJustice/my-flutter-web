@@ -1,5 +1,3 @@
-
-
 // ignore_for_file: use_build_context_synchronously
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -9,7 +7,7 @@ import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
 import 'package:pos/features/user_auth/presentation/widgets/form_container_widget.dart';
 import 'package:pos/global/toast.dart';
 
- class SignUpPage extends StatefulWidget {
+class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
 
   @override
@@ -54,6 +52,7 @@ class _SignUpPageState extends State<SignUpPage> {
                 height: 30,
               ),
               FormContainerWidget(
+                decoration: InputDecoration(border: OutlineInputBorder()),
                 controller: _usernameController,
                 hintText: "Username",
                 isPasswordField: false,
@@ -62,6 +61,7 @@ class _SignUpPageState extends State<SignUpPage> {
                 height: 10,
               ),
               FormContainerWidget(
+                decoration: InputDecoration(border: OutlineInputBorder()),
                 controller: _emailController,
                 hintText: "Email",
                 isPasswordField: false,
@@ -70,6 +70,7 @@ class _SignUpPageState extends State<SignUpPage> {
                 height: 10,
               ),
               FormContainerWidget(
+                decoration: InputDecoration(border: OutlineInputBorder()),
                 controller: _passwordController,
                 hintText: "Password",
                 isPasswordField: true,
@@ -78,9 +79,8 @@ class _SignUpPageState extends State<SignUpPage> {
                 height: 30,
               ),
               GestureDetector(
-                onTap:  (){
+                onTap: () {
                   _signUp();
-
                 },
                 child: Container(
                   width: double.infinity,
@@ -90,11 +90,16 @@ class _SignUpPageState extends State<SignUpPage> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Center(
-                      child: isSigningUp ? const CircularProgressIndicator(color: Colors.white,):const Text(
-                    "Sign Up",
-                    style: TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.bold),
-                  )),
+                      child: isSigningUp
+                          ? const CircularProgressIndicator(
+                              color: Colors.white,
+                            )
+                          : const Text(
+                              "Sign Up",
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold),
+                            )),
                 ),
               ),
               const SizedBox(
@@ -129,7 +134,7 @@ class _SignUpPageState extends State<SignUpPage> {
     );
   }
 
-    void _signUp() async {
+  void _signUp() async {
     if (_emailController.text.isEmpty ||
         _passwordController.text.isEmpty ||
         _usernameController.text.isEmpty) {
@@ -137,20 +142,20 @@ class _SignUpPageState extends State<SignUpPage> {
       return;
     }
 
-setState(() {
-  isSigningUp = true;
-});
+    setState(() {
+      isSigningUp = true;
+    });
 
     String email = _emailController.text.trim();
     String password = _passwordController.text;
-     String username = _usernameController.text.trim();
+    String username = _usernameController.text.trim();
 
+    User? user =
+        await _auth.signUpWithEmailAndPassword(email, password, username);
 
-    User? user = await _auth.signUpWithEmailAndPassword(email, password, username);
-
-setState(() {
-  isSigningUp = false;
-});
+    setState(() {
+      isSigningUp = false;
+    });
     if (user != null) {
       showToast(message: "User is successfully created");
       Navigator.pushNamed(context, "/home");
@@ -158,4 +163,4 @@ setState(() {
       showToast(message: "An error occurred. Please try again.");
     }
   }
-} 
+}
