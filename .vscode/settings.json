@@ -2,5 +2,6 @@
     "cmake.sourceDirectory": "/Users/pc/Documents/Documents(files)/pos/linux/flutter",
     "yaml.schemas": {
         "https://json.schemastore.org/pubspec.json": "file:///Users/pc/Documents/Documents%28files%29/pos/pubspec.yaml"
-    }
+    },
+    "java.configuration.updateBuildConfiguration": "automatic"
 }
