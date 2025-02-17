@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:qr_code_scanner/qr_code_scanner.dart';
 
 class QRScannerScreen extends StatefulWidget {
+  const QRScannerScreen({super.key});
+
   @override
-  _QRScannerScreenState createState() => _QRScannerScreenState();
+  QRScannerScreenState createState() => QRScannerScreenState();
 }
 
-class _QRScannerScreenState extends State<QRScannerScreen> {
+class QRScannerScreenState extends State<QRScannerScreen> {
   final GlobalKey qrKey1 = GlobalKey(debugLabel: 'QR');
   Barcode? result;
   QRViewController? controller;
@@ -40,8 +42,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
               onQRViewCreated: _onQRViewCreated,
             ),
           ),
-          if (result != null)
-            Text('Scanned Product ID: ${result!.code}'),
+          if (result != null) Text('Scanned Product ID: ${result!.code}'),
         ],
       ),
     );

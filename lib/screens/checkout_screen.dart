@@ -4,11 +4,13 @@ import 'package:pos/services/paypal_service_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart'; // Import Firestore
 
 class CheckoutScreen extends StatefulWidget {
+  const CheckoutScreen({super.key});
+
   @override
-  _CheckoutScreenState createState() => _CheckoutScreenState();
+  CheckoutScreenState createState() => CheckoutScreenState();
 }
 
-class _CheckoutScreenState extends State<CheckoutScreen> {
+class CheckoutScreenState extends State<CheckoutScreen> {
   final PayPalService payPalService = PayPalService();
   final TextEditingController cashController = TextEditingController();
   double totalAmount = 100.0; // Example total amount
@@ -55,14 +57,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   String paypalUrl =
                       await payPalService.createOrder(totalAmount);
                   Navigator.push(
-                    context,
+                    context.mounted as BuildContext,
                     MaterialPageRoute(
                       builder: (context) =>
                           PaypalPaymentScreen(paymentUrl: paypalUrl),
                     ),
                   );
                 } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  ScaffoldMessenger.of(context.mounted as BuildContext)
+                      .showSnackBar(
                     SnackBar(content: Text("Error: $e")),
                   );
                 }

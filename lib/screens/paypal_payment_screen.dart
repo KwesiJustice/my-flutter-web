@@ -7,10 +7,10 @@ class PaypalPaymentScreen extends StatefulWidget {
   const PaypalPaymentScreen({super.key, required this.paymentUrl});
 
   @override
-  _PaypalPaymentScreenState createState() => _PaypalPaymentScreenState();
+  PaypalPaymentScreenState createState() => PaypalPaymentScreenState();
 }
 
-class _PaypalPaymentScreenState extends State<PaypalPaymentScreen> {
+class PaypalPaymentScreenState extends State<PaypalPaymentScreen> {
   late final WebViewController _controller;
 
   @override

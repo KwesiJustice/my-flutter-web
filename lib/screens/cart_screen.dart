@@ -7,14 +7,13 @@ import 'package:printing/printing.dart';
 class CartScreen extends StatefulWidget {
   final List<Map<String, dynamic>> cartItems;
 
-  const CartScreen({Key? key, required this.cartItems, required List cart})
-      : super(key: key);
+  const CartScreen({super.key, required this.cartItems, required List cart});
 
   @override
-  _CartScreenState createState() => _CartScreenState();
+  CartScreenState createState() => CartScreenState();
 }
 
-class _CartScreenState extends State<CartScreen> {
+class CartScreenState extends State<CartScreen> {
   late List<Map<String, dynamic>> _cartItems;
   String? _selectedPaymentMethod;
   double _totalAmount = 0.0;
@@ -173,14 +172,14 @@ class _CartScreenState extends State<CartScreen> {
         });
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context.mounted as BuildContext).showSnackBar(
         SnackBar(
             content: Text("$paymentMethod payment completed successfully!")),
       );
 
-      Navigator.pop(context);
+      Navigator.pop(context.mounted as BuildContext);
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context.mounted as BuildContext).showSnackBar(
         SnackBar(content: Text("Failed to process payment: $e")),
       );
     }
@@ -215,7 +214,7 @@ class _CartScreenState extends State<CartScreen> {
                         "\$${(item['price'] * item['quantity']).toStringAsFixed(2)}"),
                   ],
                 );
-              }).toList(),
+              }),
               pw.Divider(),
               pw.Text("Total: \$${_totalAmount.toStringAsFixed(2)}",
                   style: pw.TextStyle(

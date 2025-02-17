@@ -1,5 +1,4 @@
-// 
-import 'package:flutter/material.dart';
+//
 
 class CartModel {
   final String id;
@@ -7,5 +6,9 @@ class CartModel {
   final double price;
   final int quantity;
 
-  CartModel({required this.id, required this.name, required this.price, required this.quantity});
+  CartModel(
+      {required this.id,
+      required this.name,
+      required this.price,
+      required this.quantity});
 }

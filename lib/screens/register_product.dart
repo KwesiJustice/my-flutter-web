@@ -17,11 +17,11 @@ class ProductRegistrationScreen extends StatefulWidget {
   const ProductRegistrationScreen({super.key});
 
   @override
-  _ProductRegistrationScreenState createState() =>
-      _ProductRegistrationScreenState();
+  ProductRegistrationScreenState createState() =>
+      ProductRegistrationScreenState();
 }
 
-class _ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
+class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
   final _nameController = TextEditingController();
   final _priceController = TextEditingController();
   final _descriptionController = TextEditingController();
@@ -99,16 +99,18 @@ class _ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
         _isProcessing = false;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context.mounted as BuildContext).showSnackBar(
         const SnackBar(content: Text("Product registered successfully!")),
       );
     } catch (e) {
       setState(() {
         _isProcessing = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Invalid price or quantity format")),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Invalid price or quantity format")),
+        );
+      }
     }
   }
 
@@ -152,18 +154,24 @@ class _ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
           }
         });
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Product added to cart!")),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Product added to cart!")),
+          );
+        }
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("No product found with this code")),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("No product found with this code")),
+          );
+        }
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error fetching product: $e")),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error fetching product: $e")),
+        );
+      }
     }
   }
 
@@ -183,9 +191,11 @@ class _ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
         });
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Failed to scan QR Code: $e")),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Failed to scan QR Code: $e")),
+        );
+      }
     }
   }
 
@@ -204,13 +214,17 @@ class _ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
           _scannedQRCodes
               .add(imagePath); // Store the path of the saved QR code image
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("QR Code saved at $imagePath")),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("QR Code saved at $imagePath")),
+          );
+        }
       } catch (e) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Failed to save QR Code: $e")),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("Failed to save QR Code: $e")),
+          );
+        }
       }
     }
   }
@@ -225,7 +239,7 @@ class _ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
     );
   }
 
-  bool isDarkMode = false;
+  //bool isDarkMode = false;
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);

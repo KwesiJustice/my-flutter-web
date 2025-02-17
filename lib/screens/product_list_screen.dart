@@ -3,11 +3,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:pos/screens/cart_screen.dart';
 
 class ProductListScreen extends StatefulWidget {
+  const ProductListScreen({super.key});
+
   @override
-  _ProductListScreenState createState() => _ProductListScreenState();
+  ProductListScreenState createState() => ProductListScreenState();
 }
 
-class _ProductListScreenState extends State<ProductListScreen> {
+class ProductListScreenState extends State<ProductListScreen> {
   final List<Map<String, dynamic>> _cart = []; // List to hold cart items
 
   // Fetch products from Firestore
@@ -112,7 +114,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                   product['quantity'] = quantity;
                 });
 
-                Navigator.of(context).pop();
+                Navigator.of(context.mounted as BuildContext).pop();
               },
               child: const Text('Save'),
             ),

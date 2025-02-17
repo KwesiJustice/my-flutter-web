@@ -4,13 +4,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class EditProductScreen extends StatefulWidget {
   final String productId;
 
-  const EditProductScreen({Key? key, required this.productId}) : super(key: key);
+  const EditProductScreen({super.key, required this.productId});
 
   @override
-  _EditProductScreenState createState() => _EditProductScreenState();
+  EditProductScreenState createState() => EditProductScreenState();
 }
 
-class _EditProductScreenState extends State<EditProductScreen> {
+class EditProductScreenState extends State<EditProductScreen> {
   final _priceController = TextEditingController();
   final _quantityController = TextEditingController();
 
@@ -22,16 +22,19 @@ class _EditProductScreenState extends State<EditProductScreen> {
       final price = double.parse(priceText);
       final quantity = int.parse(quantityText);
 
-      await FirebaseFirestore.instance.collection('products').doc(widget.productId).update({
+      await FirebaseFirestore.instance
+          .collection('products')
+          .doc(widget.productId)
+          .update({
         'price': price,
         'quantity': quantity,
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context.mounted as BuildContext).showSnackBar(
         const SnackBar(content: Text("Product updated successfully")),
       );
 
-      Navigator.pop(context);
+      Navigator.pop(context.mounted as BuildContext);
     }
   }
 

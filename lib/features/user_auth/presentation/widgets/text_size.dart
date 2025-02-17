@@ -9,53 +9,53 @@ class SizedText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Size textSize = _textSize(text);
-    return  Container(
-      child: Column(
-           children: [
-      Text( 
-        text,
-        style: const TextStyle(
+    return Column(
+      children: [
+        Text(
+          text,
+          style: const TextStyle(
               fontSize: 16,
-              color:Color(0xFF73be93),
-              fontWeight: FontWeight.w700
-            ),
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.clip,
-      ),
-      const SizedBox(height: 5,),
-      Row(
-        children: [
-          for(int i=0; i<textSize.width/5; i++)
-          i.isEven?Container(
-            width: 5,
-            color: color,
-            height: 2,
-          ): Container(
-            width: 5,
-            color: Colors.white,
-            height: 2,
-            ),
-        ],
-      )
-           ],
-      ),
+              color: Color(0xFF73be93),
+              fontWeight: FontWeight.w700),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.clip,
+        ),
+        const SizedBox(
+          height: 5,
+        ),
+        Row(
+          children: [
+            for (int i = 0; i < textSize.width / 5; i++)
+              i.isEven
+                  ? Container(
+                      width: 5,
+                      color: color,
+                      height: 2,
+                    )
+                  : Container(
+                      width: 5,
+                      color: Colors.white,
+                      height: 2,
+                    ),
+          ],
+        )
+      ],
     );
   }
-  Size _textSize(String text){
-   final TextPainter textPainter = TextPainter(
-       text: TextSpan(text: text, style:
-       const TextStyle(
-              fontSize: 16,
-              color:Colors.green,
-              fontWeight: FontWeight.w700
-            ) ),
-            maxLines: 1,
-            textDirection: TextDirection.ltr
 
-   )..layout(minWidth: 0, maxWidth: double.infinity);
+  Size _textSize(String text) {
+    final TextPainter textPainter = TextPainter(
+        text: TextSpan(
+            text: text,
+            style: const TextStyle(
+                fontSize: 16,
+                color: Colors.green,
+                fontWeight: FontWeight.w700)),
+        maxLines: 1,
+        textDirection: TextDirection.ltr)
+      ..layout(minWidth: 0, maxWidth: double.infinity);
 
     return textPainter.size;
   }
-
 }

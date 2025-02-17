@@ -34,12 +34,17 @@ android {
         main.java.srcDirs += 'src/main/kotlin'
     }
 
+   lintOptions {
+         disable 'InvalidPackage'
+   }
+
     defaultConfig {
         applicationId "com.lord.pos"
-        minSdkVersion 23  // Adjust based on requirements
+        minSdkVersion 34  // Adjust based on requirements
         targetSdkVersion 34
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
+      //  textInstrumentalRunner "androidx.test.AndroidJUnitRunner"
     }
 
     buildTypes {

@@ -66,7 +66,8 @@ class ReceiptModel with ChangeNotifier {
   }
 
   void calculateTotalAmount() {
-    _totalAmount = _items.fold(0.0, (sum, item) => sum + item.price * item.quantity);
+    _totalAmount =
+        _items.fold(0.0, (sum, item) => sum + item.price * item.quantity);
   }
 
   @override
@@ -76,34 +77,21 @@ class ReceiptModel with ChangeNotifier {
 }
 
 class ReceiptItem {
-  String _itemName = '';
-  int _quantity = 0;
-  double _price = 0.0;
+  String itemName = '';
+  int quantity = 0;
+  double price = 0.0;
 
-  String get itemName => _itemName;
-  int get quantity => _quantity;
-  double get price => _price;
-
-  ReceiptItem({required String itemName, required int quantity, required double price}) {
-    _itemName = itemName;
-    _quantity = quantity;
-    _price = price;
-  }
-
-  set itemName(String itemName) {
-    _itemName = itemName;
-  }
-
-  set quantity(int quantity) {
-    _quantity = quantity;
-  }
-
-  set price(double price) {
-    _price = price;
+  ReceiptItem(
+      {required String itemName,
+      required int quantity,
+      required double price}) {
+    itemName = itemName;
+    quantity = quantity;
+    price = price;
   }
 
   @override
   String toString() {
-    return 'ReceiptItem(_itemName: $_itemName, _quantity: $_quantity, _price: $_price)';
+    return 'ReceiptItem(_itemName: $itemName, _quantity: $quantity, _price: $price)';
   }
 }

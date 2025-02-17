@@ -62,6 +62,7 @@ dependencies:
   webview_flutter_wkwebview: ^3.17.0
   google_fonts: ^4.0.4
   device_preview: ^1.2.0
+  http: ^0.13.6
 
 
 
