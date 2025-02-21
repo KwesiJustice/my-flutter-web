@@ -1,8 +1,10 @@
 // ignore_for_file: use_build_context_synchronously
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:pos/features/user_auth/firebase_auth_implementation/firebase_auth_services.dart';
+import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
+import 'package:pos/features/user_auth/presentation/pages/phone_auth.dart';
 import 'package:pos/features/user_auth/presentation/widgets/form_container_widget.dart';
 import 'package:pos/global/toast.dart';
 
@@ -14,8 +16,6 @@ class SignUpPage extends StatefulWidget {
 }
 
 class _SignUpPageState extends State<SignUpPage> {
-  final FirebaseAuthService _auth = FirebaseAuthService();
-
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -32,101 +32,137 @@ class _SignUpPageState extends State<SignUpPage> {
 
   @override
   Widget build(BuildContext context) {
+    double height = MediaQuery.of(context).size.height;
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: const Text("SignUp"),
+        title: const Text("Sign Up"),
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 15),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text(
-                "Sign Up",
-                style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(
-                height: 30,
-              ),
-              FormContainerWidget(
-                decoration: InputDecoration(border: OutlineInputBorder()),
-                controller: _usernameController,
-                hintText: "Username",
-                isPasswordField: false,
-              ),
-              const SizedBox(
-                height: 10,
-              ),
-              FormContainerWidget(
-                decoration: InputDecoration(border: OutlineInputBorder()),
-                controller: _emailController,
-                hintText: "Email",
-                isPasswordField: false,
-              ),
-              const SizedBox(
-                height: 10,
-              ),
-              FormContainerWidget(
-                decoration: InputDecoration(border: OutlineInputBorder()),
-                controller: _passwordController,
-                hintText: "Password",
-                isPasswordField: true,
-              ),
-              const SizedBox(
-                height: 30,
-              ),
-              GestureDetector(
-                onTap: () {
-                  _signUp();
-                },
-                child: Container(
-                  width: double.infinity,
-                  height: 45,
-                  decoration: BoxDecoration(
-                    color: Colors.blue,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Center(
-                      child: isSigningUp
-                          ? const CircularProgressIndicator(
-                              color: Colors.white,
-                            )
-                          : const Text(
-                              "Sign Up",
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold),
-                            )),
-                ),
-              ),
-              const SizedBox(
-                height: 20,
-              ),
-              Row(
+      resizeToAvoidBottomInset: false,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 15),
+              child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text("Already have an account?"),
-                  const SizedBox(
-                    width: 5,
+                  Image.asset(
+                    'images/get.png',
+                    height: height / 3,
+                    width: MediaQuery.of(context).size.width,
+                    fit: BoxFit.cover,
                   ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    "Sign Up",
+                    style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 30),
+                  FormContainerWidget(
+                    icon: Icons.person,
+                    decoration:
+                        const InputDecoration(border: OutlineInputBorder()),
+                    controller: _usernameController,
+                    hintText: "Username",
+                    textInputType: TextInputType.text,
+                    suffixIcon: null,
+                    isPasswordField: false,
+                    obscureText: false,
+                  ),
+                  const SizedBox(height: 10),
+                  FormContainerWidget(
+                    icon: Icons.email,
+                    decoration:
+                        const InputDecoration(border: OutlineInputBorder()),
+                    controller: _emailController,
+                    hintText: "Email",
+                    textInputType: TextInputType.emailAddress,
+                    suffixIcon: null,
+                    isPasswordField: false,
+                    obscureText: false,
+                  ),
+                  const SizedBox(height: 10),
+                  FormContainerWidget(
+                    icon: Icons.lock,
+                    decoration:
+                        const InputDecoration(border: OutlineInputBorder()),
+                    controller: _passwordController,
+                    hintText: "Password",
+                    textInputType: TextInputType.text,
+                    suffixIcon: null,
+                    isPasswordField: true,
+                    obscureText: true,
+                  ),
+                  const SizedBox(height: 30),
                   GestureDetector(
-                      onTap: () {
-                        Navigator.pushAndRemoveUntil(
+                    onTap: isSigningUp ? null : _signUp,
+                    child: Container(
+                      width: double.infinity,
+                      height: 45,
+                      decoration: BoxDecoration(
+                        color: isSigningUp ? Colors.grey : Colors.blue,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Center(
+                        child: isSigningUp
+                            ? const CircularProgressIndicator(
+                                color: Colors.white)
+                            : const Text(
+                                "Sign Up",
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold),
+                              ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text("Already have an account?"),
+                      const SizedBox(width: 5),
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.pushReplacement(
                             context,
                             MaterialPageRoute(
-                                builder: (context) => const SignUpPage()),
-                            (route) => false);
-                      },
-                      child: const Text(
-                        "Login",
-                        style: TextStyle(
-                            color: Colors.blue, fontWeight: FontWeight.bold),
-                      ))
+                                builder: (context) => const LoginPage()),
+                          );
+                        },
+                        child: const Text(
+                          "Login",
+                          style: TextStyle(
+                              color: Colors.blue, fontWeight: FontWeight.bold),
+                        ),
+                      )
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text("Sign in with phone number "),
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                                builder: (context) =>
+                                    const PhoneAuthentication()),
+                          );
+                        },
+                        child: const Text(
+                          "Phone Authentication",
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, color: Colors.blue),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
-              )
-            ],
+              ),
+            ),
           ),
         ),
       ),
@@ -149,17 +185,34 @@ class _SignUpPageState extends State<SignUpPage> {
     String password = _passwordController.text;
     String username = _usernameController.text.trim();
 
-    User? user =
-        await _auth.signUpWithEmailAndPassword(email, password, username);
+    try {
+      UserCredential userCredential =
+          await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      User? user = userCredential.user;
+
+      if (user != null) {
+        // Store user details in Firestore
+        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+          'username': username,
+          'email': email,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+
+        showToast(message: "User successfully created");
+        Navigator.pushReplacementNamed(context, "/home");
+      } else {
+        showToast(message: "An error occurred. Please try again.");
+      }
+    } catch (e) {
+      showToast(message: "Error: ${e.toString()}");
+    }
 
     setState(() {
       isSigningUp = false;
     });
-    if (user != null) {
-      showToast(message: "User is successfully created");
-      Navigator.pushNamed(context, "/home");
-    } else {
-      showToast(message: "An error occurred. Please try again.");
-    }
   }
 }

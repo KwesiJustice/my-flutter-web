@@ -8,7 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
 import 'package:pos/models/inventory_model.dart';
-import 'package:pos/models/payment_model.dart';
+//import 'package:pos/models/payment_model.dart';
 import 'package:pos/models/receipt_model.dart';
 import 'package:pos/provider/cart_provider.dart';
 import 'package:pos/screens/cart_screen.dart';
@@ -59,7 +59,7 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => Inventory()),
-        ChangeNotifierProvider<PaymentModel>(create: (_) => PaymentModel()),
+        //    ChangeNotifierProvider<PaymentModel>(create: (_) => PaymentModel()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => ReceiptModel()),
         ChangeNotifierProvider(

@@ -11,36 +11,40 @@ class FormContainerWidget extends StatefulWidget {
   final FormFieldValidator<String>? validator;
   final ValueChanged<String>? onFieldSubmitted;
   final TextInputType? inputType;
+  final IconData icon; // Added icon field
 
-  const FormContainerWidget(
-      {super.key,
-      this.controller,
-      this.isPasswordField,
-      this.fieldKey,
-      this.hintText,
-      this.labelText,
-      this.helperText,
-      this.onSaved,
-      this.validator,
-      this.onFieldSubmitted,
-      this.inputType,
-      required InputDecoration decoration});
+  const FormContainerWidget({
+    super.key,
+    this.controller,
+    this.isPasswordField = false,
+    this.fieldKey,
+    this.hintText,
+    this.labelText,
+    this.helperText,
+    this.onSaved,
+    this.validator,
+    this.onFieldSubmitted,
+    this.inputType,
+    required this.icon,
+    required InputDecoration decoration,
+    required TextInputType textInputType,
+    required suffixIcon,
+    required bool obscureText, // Ensure icon is required
+  });
 
   @override
-  // ignore: library_private_types_in_public_api
-  _FormContainerWidgetState createState() => _FormContainerWidgetState();
+  FormContainerWidgetState createState() => FormContainerWidgetState();
 }
 
-class _FormContainerWidgetState extends State<FormContainerWidget> {
+class FormContainerWidgetState extends State<FormContainerWidget> {
   bool _obscureText = true;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      clipBehavior: Clip.hardEdge,
       decoration: BoxDecoration(
-        color: Colors.grey.withValues(),
+        color: Colors.grey[200], // Fixed color issue
         borderRadius: BorderRadius.circular(10),
       ),
       child: TextFormField(
@@ -53,23 +57,25 @@ class _FormContainerWidgetState extends State<FormContainerWidget> {
         validator: widget.validator,
         onFieldSubmitted: widget.onFieldSubmitted,
         decoration: InputDecoration(
-          border: InputBorder.none,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
           filled: true,
+          fillColor: Colors.white,
           hintText: widget.hintText,
           hintStyle: const TextStyle(color: Colors.black45),
-          suffixIcon: GestureDetector(
-            onTap: () {
-              setState(() {
-                _obscureText = !_obscureText;
-              });
-            },
-            child: widget.isPasswordField == true
-                ? Icon(
+          prefixIcon: Icon(widget.icon, color: Colors.blue), // Icon shown here
+          suffixIcon: widget.isPasswordField == true
+              ? GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _obscureText = !_obscureText;
+                    });
+                  },
+                  child: Icon(
                     _obscureText ? Icons.visibility_off : Icons.visibility,
-                    color: _obscureText == false ? Colors.blue : Colors.grey,
-                  )
-                : const Text(""),
-          ),
+                    color: _obscureText ? Colors.grey : Colors.blue,
+                  ),
+                )
+              : null, // Removed unnecessary empty Text("")
         ),
       ),
     );

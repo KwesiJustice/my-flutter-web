@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_barcode_scanner/flutter_barcode_scanner.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 class QRScannerScreen extends StatefulWidget {
   const QRScannerScreen({super.key});
@@ -11,22 +11,13 @@ class QRScannerScreen extends StatefulWidget {
 class QRScannerScreenState extends State<QRScannerScreen> {
   String _scannedCode = "No QR Code Scanned";
 
-  Future<void> scanQRCode() async {
-    String scanResult;
-    try {
-      scanResult = await FlutterBarcodeScanner.scanBarcode(
-          "#ff6666", "Cancel", true, ScanMode.QR);
-
-      if (scanResult == "-1") {
-        scanResult = "Scan Cancelled";
-      }
-    } catch (e) {
-      scanResult = "Failed to scan QR code";
+  void _onDetect(BarcodeCapture capture) {
+    final barcode = capture.barcodes.first;
+    if (barcode.rawValue != null) {
+      setState(() {
+        _scannedCode = barcode.rawValue!;
+      });
     }
-
-    setState(() {
-      _scannedCode = scanResult;
-    });
   }
 
   @override
@@ -39,15 +30,17 @@ class QRScannerScreenState extends State<QRScannerScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          SizedBox(
+            height: 300,
+            child: MobileScanner(
+              onDetect: _onDetect,
+            ),
+          ),
+          const SizedBox(height: 20),
           Text(
             _scannedCode,
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 20),
-          ElevatedButton(
-            onPressed: scanQRCode,
-            child: const Text('Start QR Scan'),
           ),
         ],
       ),

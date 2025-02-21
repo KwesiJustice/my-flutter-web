@@ -13,49 +13,73 @@ if (localPropertiesFile.exists()) {
     }
 }
 
-def flutterVersionCode = localProperties.getProperty('flutter.versionCode') ?: '1'
-def flutterVersionName = localProperties.getProperty('flutter.versionName') ?: '1.0'
+// Ensure safe fallback values
+def flutterVersionCode = localProperties.getProperty('flutter.versionCode', '1')
+def flutterVersionName = localProperties.getProperty('flutter.versionName', '1.0')
 
 android {
     namespace "com.lord.pos"
-    compileSdkVersion 34  // Set explicitly
-    ndkVersion "26.3.11579264"  // Use "25.2.9519653" if the other one fails
+    compileSdk 34
+
+    ndkVersion "25.2.9519653"
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+      coreLibraryDesugaringEnabled true
+      sourceCompatibility JavaVersion.VERSION_17
+      targetCompatibility JavaVersion.VERSION_17
     }
 
     kotlinOptions {
-        jvmTarget = '1.8'
+        jvmTarget = '17'
     }
 
     sourceSets {
         main.java.srcDirs += 'src/main/kotlin'
     }
 
-   lintOptions {
-         disable 'InvalidPackage'
-   }
+    lintOptions {
+        disable 'InvalidPackage'
+    }
 
     defaultConfig {
         applicationId "com.lord.pos"
-        minSdkVersion 34  // Adjust based on requirements
-        targetSdkVersion 34
+        minSdkVersion 23
+        targetSdk 34
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
-      //  textInstrumentalRunner "androidx.test.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
-            signingConfig signingConfigs.debug
+            minifyEnabled false
+            shrinkResources false
+            // Ensure the keystore exists before using it
+            // signingConfig signingConfigs.release
         }
     }
+
+    // Uncomment if you have a keystore setup
+    
+    signingConfigs {
+    release {
+        storeFile file("keystore.jks")
+        storePassword localProperties.getProperty('storePassword')
+        keyAlias localProperties.getProperty('keyAlias')
+        keyPassword localProperties.getProperty('keyPassword')
+    }
+}
 }
 
 flutter {
     source '../..'
 }
 
-dependencies {}
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:1.9.10"
+    implementation platform("com.google.firebase:firebase-bom:32.7.2")
+    implementation "com.google.firebase:firebase-auth-ktx"
+    implementation "com.google.firebase:firebase-firestore-ktx"
+    
+    // ✅ This is the correct way to add coreLibraryDesugaring dependency
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.3")
+}

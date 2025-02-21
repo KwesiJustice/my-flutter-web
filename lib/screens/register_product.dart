@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:path/path.dart' as state;
 import 'package:pos/screens/cart_screen.dart';
 import 'package:pos/screens/product_list_screen.dart';
 import 'package:pos/screens/qr_code_display_screen.dart';
@@ -10,7 +12,6 @@ import 'package:pos/theme/theme_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:screenshot/screenshot.dart';
-import 'package:flutter_barcode_scanner/flutter_barcode_scanner.dart';
 import 'package:path_provider/path_provider.dart';
 
 class ProductRegistrationScreen extends StatefulWidget {
@@ -87,8 +88,10 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
         'description': description,
         'quantity': quantity,
         'uniqueNumber': uniqueNumber,
+        'qrCode': '',
         'createdAt': FieldValue.serverTimestamp(),
       });
+      await productRef.update({'qrCode': productRef.id});
 
       setState(() {
         _generatedQRCode = productRef.id;
@@ -177,26 +180,74 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
 
   // Method to scan QR code
   Future<void> _scanQRCode() async {
-    try {
-      String scannedCode = await FlutterBarcodeScanner.scanBarcode(
-        '#ff6666', // Custom color for the scanner overlay
-        'Cancel', // Button text for cancelling scan
-        true, // Show flash icon
-        ScanMode.QR,
-      );
+    if (!mounted) return; // Ensure widget is still mounted before pushing
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => Scaffold(
+          appBar: AppBar(title: const Text("Scan QR Code")),
+          body: MobileScanner(
+            onDetect: (BarcodeCapture capture) async {
+              if (capture.barcodes.isNotEmpty) {
+                String scannedCode = capture.barcodes.first.rawValue ?? "";
 
-      if (scannedCode != '-1') {
-        setState(() {
-          _scannedQRCodes.add(scannedCode);
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Failed to scan QR Code: $e")),
-        );
-      }
-    }
+                // Delay pop to prevent multiple detections
+                await Future.delayed(Duration(milliseconds: 500));
+
+                if (!mounted) return; // Check before using context
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) {
+                    Navigator.pop(context); // Close scanner after scan
+                  }
+                });
+
+                // Fetch product details from Firestore
+                final productDoc = await FirebaseFirestore.instance
+                    .collection('products')
+                    .doc(scannedCode)
+                    .get();
+
+                if (productDoc.exists) {
+                  final productData = productDoc.data()!;
+                  final existingCartItemIndex = _cartItems
+                      .indexWhere((item) => item['id'] == scannedCode);
+
+                  if (mounted) {
+                    setState(() {
+                      if (existingCartItemIndex != -1) {
+                        _cartItems[existingCartItemIndex]['quantity']++;
+                      } else {
+                        _cartItems.add({
+                          'id': scannedCode,
+                          'name': productData['name'],
+                          'price': productData['price'],
+                          'description': productData['description'],
+                          'quantity': 1,
+                        });
+                      }
+                    });
+
+                    ScaffoldMessenger.of(state.context as BuildContext)
+                        .showSnackBar(
+                      SnackBar(
+                          content:
+                              Text("${productData['name']} added to cart!")),
+                    );
+                  }
+                } else {
+                  if (mounted) {
+                    ScaffoldMessenger.of(state.context as BuildContext)
+                        .showSnackBar(
+                      SnackBar(content: Text("Product not found!")),
+                    );
+                  }
+                }
+              }
+            },
+          ),
+        ),
+      ),
+    );
   }
 
   // Method to capture screenshot of QR code
@@ -239,7 +290,6 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
     );
   }
 
-  //bool isDarkMode = false;
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);

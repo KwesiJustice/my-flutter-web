@@ -1,6 +1,8 @@
 buildscript {
-    ext.kotlin_version = '1.8.10' // Kotlin version
-    ext.agpVersion = '7.4.0' // Android Gradle Plugin version
+    ext {
+        kotlin_version = '1.8.10' // Kotlin version
+        agpVersion = '8.4.0' // Android Gradle Plugin version
+    }
 
     repositories {
         google()
@@ -8,9 +10,9 @@ buildscript {
     }
 
     dependencies {
-        classpath "com.android.tools.build:gradle:$agpVersion" // Use the AGP version variable
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
-        classpath "com.google.gms:google-services:4.4.2" // Corrected Google Services plugin
+        classpath "com.android.tools.build:gradle:$agpVersion" // Use variable for AGP version
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.8.10" // Use variable for Kotlin version
+        classpath "com.google.gms:google-services:4.4.2" // Google services plugin
     }
 }
 
@@ -25,7 +27,7 @@ rootProject.buildDir = '../build' // Custom build directory (optional)
 
 subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
-    project.evaluationDependsOn(':app') // Ensure app module is evaluated first
+    project.evaluationDependsOn(':app') // Ensure the app module is evaluated first
 }
 
 tasks.register("clean", Delete) {
