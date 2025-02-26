@@ -31,19 +31,26 @@ class QRScannerScreenState extends State<QRScannerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text("Scan Product QR Code")),
-      body: Column(
-        children: [
-          Expanded(
-            flex: 5,
-            child: QRView(
-              key: qrKey1,
-              onQRViewCreated: _onQRViewCreated,
+    return SafeArea(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: Scaffold(
+            appBar: AppBar(title: Text("Scan Product QR Code")),
+            body: Column(
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: QRView(
+                    key: qrKey1,
+                    onQRViewCreated: _onQRViewCreated,
+                  ),
+                ),
+                if (result != null) Text('Scanned Product ID: ${result!.code}'),
+              ],
             ),
           ),
-          if (result != null) Text('Scanned Product ID: ${result!.code}'),
-        ],
+        ),
       ),
     );
   }
