@@ -8,20 +8,18 @@ class QRCodeDisplayScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Scaffold(
-        appBar: AppBar(title: const Text("Saved QR Codes")),
-        body: ListView.builder(
-          itemCount: scannedQRCodes.length,
-          itemBuilder: (context, index) {
-            return Column(
-              children: [
-                Image.file(File(scannedQRCodes[index])), // Display the image
-                const SizedBox(height: 10),
-              ],
-            );
-          },
-        ),
+    return Scaffold(
+      appBar: AppBar(title: const Text("Saved QR Codes")),
+      body: ListView.builder(
+        itemCount: scannedQRCodes.length,
+        itemBuilder: (context, index) {
+          return Column(
+            children: [
+              Image.file(File(scannedQRCodes[index])), // Display the image
+              const SizedBox(height: 10),
+            ],
+          );
+        },
       ),
     );
   }

@@ -293,146 +293,133 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
-    return SafeArea(
-      child: Card.outlined(
-        child: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Scaffold(
-            appBar: AppBar(
-              title: const Text("Register Product"),
-              actions: [
-                IconButton(
-                  icon: Icon(
-                      themeProvider.isDarkMode ? Icons.dark_mode : Icons.light_mode),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Register Product"),
+        actions: [
+          IconButton(
+            icon: Icon(
+                themeProvider.isDarkMode ? Icons.dark_mode : Icons.light_mode),
+            onPressed: () {
+              themeProvider.toggleTheme();
+            },
+          ),
+        ],
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: SingleChildScrollView(
+          child: Flexible(
+            child: Column(
+              children: [
+                _buildTextField(
+                    decoration: InputDecoration(border: OutlineInputBorder()),
+                    controller: _nameController,
+                    labelText: "Product Name"),
+                _buildTextField(
+                  decoration: InputDecoration(border: OutlineInputBorder()),
+                  controller: _priceController,
+                  labelText: "Price",
+                  keyboardType: TextInputType.number,
+                ),
+                _buildTextField(
+                    decoration: InputDecoration(border: OutlineInputBorder()),
+                    controller: _descriptionController,
+                    labelText: "Description"),
+                _buildTextField(
+                  decoration: InputDecoration(border: OutlineInputBorder()),
+                  controller: _quantityController,
+                  labelText: "Quantity",
+                  keyboardType: TextInputType.number,
+                ),
+                const SizedBox(height: 16.0),
+                ElevatedButton(
+                  onPressed: _isProcessing
+                      ? null
+                      : _registerProduct, // Disable button while processing
+                  child: _isProcessing
+                      ? const CircularProgressIndicator() // Show a loading indicator while processing
+                      : const Text("Register Product and Generate QR Code"),
+                ),
+                const SizedBox(height: 24.0),
+                _buildTextField(
+                  decoration: InputDecoration(border: OutlineInputBorder()),
+                  controller: _uniqueCodeController,
+                  labelText: "Enter Unique Code to Add to Cart",
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: _fetchProductByUniqueNumber,
+                  child: const Text("Fetch and Add to Cart"),
+                ),
+                const SizedBox(height: 24.0),
+                if (_generatedQRCode != null)
+                  Screenshot(
+                    controller: screenshotController,
+                    child: Column(
+                      children: [
+                        const Text("QR Code for Product ID:"),
+                        QrImageView(
+                          data: _generatedQRCode!,
+                          version: QrVersions.auto,
+                          size: 200.0,
+                        ),
+                        const SizedBox(height: 10),
+                        ElevatedButton(
+                          onPressed: _captureQRCodeScreenshot,
+                          child: const Text("Save QR Code"),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: _scanQRCode,
+                  child: const Text("Scan QR Code"),
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: _navigateToQRCodeDisplayScreen,
+                  child: const Text("Show Scanned QR Codes"),
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
                   onPressed: () {
-                    themeProvider.toggleTheme();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (context) => ProductListScreen()),
+                    );
                   },
+                  child: const Text("List of All Products"),
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const UniqueNumberDisplayScreen(),
+                      ),
+                    );
+                  },
+                  child: const Text("Show Unique Numbers"),
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (context) => CartScreen(
+                                cartItems: _cartItems,
+                                cart: [],
+                              )),
+                    );
+                  },
+                  child: const Text("Go to Cart"),
                 ),
               ],
-            ),
-            body: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: double.minPositive),
-                  children: [
-                    Expanded(
-                      child: Column(
-                        children: [
-                          _buildTextField(
-                              decoration: InputDecoration(border: OutlineInputBorder()),
-                              controller: _nameController,
-                              labelText: "Product Name"),
-                          _buildTextField(
-                            decoration: InputDecoration(border: OutlineInputBorder()),
-                            controller: _priceController,
-                            labelText: "Price",
-                            keyboardType: TextInputType.number,
-                          ),
-                          _buildTextField(
-                              decoration: InputDecoration(border: OutlineInputBorder()),
-                              controller: _descriptionController,
-                              labelText: "Description"),
-                          _buildTextField(
-                            decoration: InputDecoration(border: OutlineInputBorder()),
-                            controller: _quantityController,
-                            labelText: "Quantity",
-                            keyboardType: TextInputType.number,
-                          ),
-                          const SizedBox(height: 16.0),
-                          ElevatedButton(
-                            onPressed: _isProcessing
-                                ? null
-                                : _registerProduct, // Disable button while processing
-                            child: _isProcessing
-                                ? const CircularProgressIndicator() // Show a loading indicator while processing
-                                : const Text("Register Product and Generate QR Code"),
-                          ),
-                          const SizedBox(height: 24.0),
-                          _buildTextField(
-                            decoration: InputDecoration(border: OutlineInputBorder()),
-                            controller: _uniqueCodeController,
-                            labelText: "Enter Unique Code to Add to Cart",
-                          ),
-                          const SizedBox(height: 20),
-                          ElevatedButton(
-                            onPressed: _fetchProductByUniqueNumber,
-                            child: const Text("Fetch and Add to Cart"),
-                          ),
-                          const SizedBox(height: 24.0),
-                          if (_generatedQRCode != null)
-                            Screenshot(
-                              controller: screenshotController,
-                              child: Column(
-                                children: [
-                                  const Text("QR Code for Product ID:"),
-                                  QrImageView(
-                                    data: _generatedQRCode!,
-                                    version: QrVersions.auto,
-                                    size: 200.0,
-                                  ),
-                                  const SizedBox(height: 10),
-                                  ElevatedButton(
-                                    onPressed: _captureQRCodeScreenshot,
-                                    child: const Text("Save QR Code"),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          const SizedBox(height: 20),
-                          ElevatedButton(
-                            onPressed: _scanQRCode,
-                            child: const Text("Scan QR Code"),
-                          ),
-                          const SizedBox(height: 20),
-                          ElevatedButton(
-                            onPressed: _navigateToQRCodeDisplayScreen,
-                            child: const Text("Show Scanned QR Codes"),
-                          ),
-                          const SizedBox(height: 20),
-                          ElevatedButton(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (context) => ProductListScreen()),
-                              );
-                            },
-                            child: const Text("List of All Products"),
-                          ),
-                          const SizedBox(height: 20),
-                          ElevatedButton(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const UniqueNumberDisplayScreen(),
-                                ),
-                              );
-                            },
-                            child: const Text("Show Unique Numbers"),
-                          ),
-                          const SizedBox(height: 20),
-                          ElevatedButton(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (context) => CartScreen(
-                                          cartItems: _cartItems,
-                                          cart: [],
-                                        )),
-                              );
-                            },
-                            child: const Text("Go to Cart"),
-                          ),
-                          const SizedBox(height: 20),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
           ),
         ),
