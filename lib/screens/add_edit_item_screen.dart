@@ -17,53 +17,55 @@ class AddItemPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Add Item'),
-      ),
-      body: Expanded(
-        child: Column(
-          children: [
-            TextField(
-              controller: _nameController,
-              decoration: const InputDecoration(labelText: 'Item Name'),
-            ),
-            TextField(
-              controller: _descriptionController,
-              decoration: const InputDecoration(labelText: 'Item Description'),
-            ),
-            TextField(
-              controller: _priceController,
-              decoration: const InputDecoration(labelText: 'Price'),
-              keyboardType: TextInputType.number,
-            ),
-            TextField(
-              controller: _quantityController,
-              decoration: const InputDecoration(labelText: 'Quantity'),
-              keyboardType: TextInputType.number,
-            ),
-            TextField(
-              controller: _imageUrlController,
-              decoration: const InputDecoration(labelText: 'Image URL'),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: () async {
-                FirebaseFirestore.instance.collection('inventory');  
-        
-                // Clear the text fields after adding the item
-                _nameController.clear();
-                _descriptionController.clear();
-                _priceController.clear();
-                _quantityController.clear();
-                _imageUrlController.clear();
-        
-                // Optionally, navigate back or show a success message
-                Get.back();
-              },
-              child: const Text('Add Item'),
-            ),
-          ],
+    return SafeArea(
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Add Item'),
+        ),
+        body: Expanded(
+          child: Column(
+            children: [
+              TextField(
+                controller: _nameController,
+                decoration: const InputDecoration(labelText: 'Item Name'),
+              ),
+              TextField(
+                controller: _descriptionController,
+                decoration: const InputDecoration(labelText: 'Item Description'),
+              ),
+              TextField(
+                controller: _priceController,
+                decoration: const InputDecoration(labelText: 'Price'),
+                keyboardType: TextInputType.number,
+              ),
+              TextField(
+                controller: _quantityController,
+                decoration: const InputDecoration(labelText: 'Quantity'),
+                keyboardType: TextInputType.number,
+              ),
+              TextField(
+                controller: _imageUrlController,
+                decoration: const InputDecoration(labelText: 'Image URL'),
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: () async {
+                  FirebaseFirestore.instance.collection('inventory');  
+          
+                  // Clear the text fields after adding the item
+                  _nameController.clear();
+                  _descriptionController.clear();
+                  _priceController.clear();
+                  _quantityController.clear();
+                  _imageUrlController.clear();
+          
+                  // Optionally, navigate back or show a success message
+                  Get.back();
+                },
+                child: const Text('Add Item'),
+              ),
+            ],
+          ),
         ),
       ),
     );

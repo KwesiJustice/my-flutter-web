@@ -237,75 +237,84 @@ class CartScreenState extends State<CartScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("Cart")),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text("Items in Cart:",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            Expanded(
-              child: ListView.builder(
-                itemCount: _cartItems.length,
-                itemBuilder: (context, index) {
-                  final item = _cartItems[index];
-                  return ListTile(
-                    title: Text(item['name']),
-                    subtitle:
-                        Text("Price: \$${item['price']} x ${item['quantity']}"),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: "Decrease Quantity",
-                          icon: const Icon(Icons.remove, color: Colors.red),
-                          onPressed: () => _updateItemQuantity(item, -1),
-                        ),
-                        Text(item['quantity'].toString(),
-                            style: const TextStyle(fontSize: 16)),
-                        IconButton(
-                          tooltip: "Increase Quantity",
-                          icon: const Icon(Icons.add, color: Colors.green),
-                          onPressed: () => _updateItemQuantity(item, 1),
-                        ),
-                        IconButton(
-                          tooltip: "Remove Item",
-                          icon: const Icon(Icons.delete, color: Colors.black),
-                          onPressed: () => _removeItemFromCart(item),
-                        ),
-                      ],
+    return SafeArea(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: Scaffold(
+            appBar: AppBar(title: const Text("Cart")),
+            body: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text("Items in Cart:",
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: _cartItems.length,
+                        itemBuilder: (context, index) {
+                          final item = _cartItems[index];
+                          return ListTile(
+                            title: Text(item['name']),
+                            subtitle:
+                                Text("Price: \$${item['price']} x ${item['quantity']}"),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: "Decrease Quantity",
+                                  icon: const Icon(Icons.remove, color: Colors.red),
+                                  onPressed: () => _updateItemQuantity(item, -1),
+                                ),
+                                Text(item['quantity'].toString(),
+                                    style: const TextStyle(fontSize: 16)),
+                                IconButton(
+                                  tooltip: "Increase Quantity",
+                                  icon: const Icon(Icons.add, color: Colors.green),
+                                  onPressed: () => _updateItemQuantity(item, 1),
+                                ),
+                                IconButton(
+                                  tooltip: "Remove Item",
+                                  icon: const Icon(Icons.delete, color: Colors.black),
+                                  onPressed: () => _removeItemFromCart(item),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                  );
-                },
+                    const Divider(),
+                    Text("Total Amount: \$$_totalAmount",
+                        style:
+                            const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                    const Text("Select Payment Method:"),
+                    RadioListTile<String>(
+                      title: const Text("Cash"),
+                      value: "Cash",
+                      groupValue: _selectedPaymentMethod,
+                      onChanged: (value) =>
+                          setState(() => _selectedPaymentMethod = value),
+                    ),
+                    RadioListTile<String>(
+                      title: const Text("Other"),
+                      value: "Other",
+                      groupValue: _selectedPaymentMethod,
+                      onChanged: (value) =>
+                          setState(() => _selectedPaymentMethod = value),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _checkout,
+                      child: const Text("Proceed to Payment"),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const Divider(),
-            Text("Total Amount: \$$_totalAmount",
-                style:
-                    const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            const Text("Select Payment Method:"),
-            RadioListTile<String>(
-              title: const Text("Cash"),
-              value: "Cash",
-              groupValue: _selectedPaymentMethod,
-              onChanged: (value) =>
-                  setState(() => _selectedPaymentMethod = value),
-            ),
-            RadioListTile<String>(
-              title: const Text("Other"),
-              value: "Other",
-              groupValue: _selectedPaymentMethod,
-              onChanged: (value) =>
-                  setState(() => _selectedPaymentMethod = value),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _checkout,
-              child: const Text("Proceed to Payment"),
-            ),
-          ],
+          ),
         ),
       ),
     );

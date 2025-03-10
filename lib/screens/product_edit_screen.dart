@@ -40,28 +40,32 @@ class EditProductScreenState extends State<EditProductScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("Edit Product")),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            TextField(
-              controller: _priceController,
-              decoration: const InputDecoration(labelText: "New Price"),
-              keyboardType: TextInputType.number,
+    return SafeArea(
+      child: Scaffold(
+        appBar: AppBar(title: const Text("Edit Product")),
+        body: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              children: [
+                TextField(
+                  controller: _priceController,
+                  decoration: const InputDecoration(labelText: "New Price"),
+                  keyboardType: TextInputType.number,
+                ),
+                TextField(
+                  controller: _quantityController,
+                  decoration: const InputDecoration(labelText: "New Quantity"),
+                  keyboardType: TextInputType.number,
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: _updateProduct,
+                  child: const Text("Update Product"),
+                ),
+              ],
             ),
-            TextField(
-              controller: _quantityController,
-              decoration: const InputDecoration(labelText: "New Quantity"),
-              keyboardType: TextInputType.number,
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: _updateProduct,
-              child: const Text("Update Product"),
-            ),
-          ],
+          ),
         ),
       ),
     );
