@@ -126,70 +126,63 @@ class ProductListScreenState extends State<ProductListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Scaffold(
-            appBar: AppBar(
-              title: const Text('Products'),
-              actions: [
-                IconButton(
-                  icon: const Icon(Icons.shopping_cart),
-                  onPressed: () {
-                    // Navigate to CartScreen when shopping cart icon is tapped
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => CartScreen(
-                                cartItems: _cart,
-                                cart: [],
-                              )),
-                    );
-                  },
-                ),
-              ],
-            ),
-            body: FutureBuilder<List<Map<String, dynamic>>>(
-              future: _fetchProducts(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-          
-                if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                  return const Center(child: Text('No products available'));
-                }
-          
-                final products = snapshot.data!;
-          
-                return ListView.builder(
-                  itemCount: products.length,
-                  itemBuilder: (context, index) {
-                    final product = products[index];
-                    return ListTile(
-                      title: Text(product['name']),
-                      subtitle: Text('Price: \$${product['price']}'),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit),
-                            onPressed: () => _editProduct(product), // Edit button
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.add_shopping_cart),
-                            onPressed: () => _addToCart(product), // Add to cart
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Products'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.shopping_cart),
+            onPressed: () {
+              // Navigate to CartScreen when shopping cart icon is tapped
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => CartScreen(
+                          cartItems: _cart,
+                          cart: [],
+                        )),
+              );
+            },
           ),
-        ),
+        ],
+      ),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _fetchProducts(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return const Center(child: Text('No products available'));
+          }
+
+          final products = snapshot.data!;
+
+          return ListView.builder(
+            itemCount: products.length,
+            itemBuilder: (context, index) {
+              final product = products[index];
+              return ListTile(
+                title: Text(product['name']),
+                subtitle: Text('Price: \$${product['price']}'),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.edit),
+                      onPressed: () => _editProduct(product), // Edit button
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.add_shopping_cart),
+                      onPressed: () => _addToCart(product), // Add to cart
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
