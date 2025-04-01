@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'dart:math';
 
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -43,86 +45,120 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
   }) {
     return TextField(
       controller: controller,
-      decoration: InputDecoration(labelText: labelText),
+      decoration: decoration.copyWith(labelText: labelText),
       keyboardType: keyboardType,
     );
   }
 
   // Method to generate a unique number
-  String _generateUniqueNumber() {
+  Future<String> _generateUniqueNumber() async {
     final random = Random();
-    final uniqueNumber = random.nextInt(1000000).toString().padLeft(6, '0');
+    String uniqueNumber;
+    bool exists;
+    
+    do {
+      uniqueNumber = random.nextInt(1000000).toString().padLeft(6, '0');
+      final querySnapshot = await FirebaseFirestore.instance
+          .collection('products')
+          .where('uniqueNumber', isEqualTo: uniqueNumber)
+          .get();
+      exists = querySnapshot.docs.isNotEmpty;
+    } while (exists);
+    
     return uniqueNumber;
   }
 
   // Method to register product and generate QR code
-  Future<void> _registerProduct() async {
-    final name = _nameController.text;
-    final priceText = _priceController.text;
-    final description = _descriptionController.text;
-    final quantityText = _quantityController.text;
+ Future<void> _registerProduct() async {
+  final name = _nameController.text.trim();
+  final priceText = _priceController.text.trim();
+  final description = _descriptionController.text.trim();
+  final quantityText = _quantityController.text.trim();
 
-    if (name.isEmpty ||
-        priceText.isEmpty ||
-        description.isEmpty ||
-        quantityText.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please fill in all fields")),
-      );
-      return;
-    }
+  if (name.isEmpty || priceText.isEmpty || description.isEmpty || quantityText.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Please fill in all fields")),
+    );
+    return;
+  }
 
-    setState(() {
-      _isProcessing = true;
+  double? price = double.tryParse(priceText);
+  int? quantity = int.tryParse(quantityText);
+
+  if (price == null || quantity == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Invalid price or quantity")),
+    );
+    return;
+  }
+
+  setState(() {
+    _isProcessing = true;
+  });
+
+  try {
+    final uniqueNumber = await _generateUniqueNumber();
+
+    // Generate QR code data
+    final qrData = uniqueNumber;
+    _generatedQRCode = qrData;
+
+    // Capture QR code as an image
+    final directory = await getApplicationDocumentsDirectory();
+    final imagePath = '${directory.path}/$qrData.png';
+    
+    final imageBytes = await screenshotController.capture();
+    if (imageBytes == null) throw Exception("Failed to capture QR code image");
+
+    final qrImageFile = File(imagePath);
+    await qrImageFile.writeAsBytes(imageBytes);
+
+    // Upload QR Code image to Firebase Storage
+    final storageRef = FirebaseStorage.instance.ref().child('qr_codes/$qrData.png');
+    final uploadTask = await storageRef.putFile(qrImageFile);
+    final qrCodeUrl = await uploadTask.ref.getDownloadURL();
+
+    // Store product details in Firestore using a transaction
+    final productRef = FirebaseFirestore.instance.collection('products').doc();
+    await productRef.set({
+      'name': name,
+      'price': price,
+      'description': description,
+      'quantity': quantity,
+      'uniqueNumber': uniqueNumber,
+      'qrCode': qrData,
+      'qrCodeUrl': qrCodeUrl,
+      'createdAt': FieldValue.serverTimestamp(),
     });
 
-    try {
-      final price = double.parse(priceText);
-      final quantity = int.parse(quantityText);
-      final uniqueNumber = _generateUniqueNumber();
+    setState(() {
+      _generatedQRCode = qrData;
+      _nameController.clear();
+      _priceController.clear();
+      _descriptionController.clear();
+      _quantityController.clear();
+      _isProcessing = false;
+    });
 
-      final productRef =
-          await FirebaseFirestore.instance.collection('products').add({
-        'name': name,
-        'price': price,
-        'description': description,
-        'quantity': quantity,
-        'uniqueNumber': uniqueNumber,
-        'qrCode': '',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-      await productRef.update({'qrCode': productRef.id});
-
-      setState(() {
-        _generatedQRCode = productRef.id;
-        _nameController.clear();
-        _priceController.clear();
-        _descriptionController.clear();
-        _quantityController.clear();
-        _isProcessing = false;
-      });
-
-      ScaffoldMessenger.of(context.mounted as BuildContext).showSnackBar(
-        const SnackBar(content: Text("Product registered successfully!")),
-      );
-    } catch (e) {
-      setState(() {
-        _isProcessing = false;
-      });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Invalid price or quantity format")),
-        );
-      }
-    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Product registered successfully!")),
+    );
+  } catch (e) {
+    setState(() {
+      _isProcessing = false;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Error: $e")),
+    );
   }
+}
 
   // Method to retrieve product by unique number
   Future<void> _fetchProductByUniqueNumber() async {
     final uniqueCode = _uniqueCodeController.text.trim();
     if (uniqueCode.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please enter the unique code")),
+        const SnackBar(content: Text("Please enter a unique code")),
       );
       return;
     }
@@ -137,44 +173,35 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
         final productData = querySnapshot.docs.first.data();
         final productId = querySnapshot.docs.first.id;
 
-        // Check if the product is already in the cart
-        final existingCartItemIndex =
-            _cartItems.indexWhere((item) => item['id'] == productId);
-
         setState(() {
+          final existingCartItemIndex =
+              _cartItems.indexWhere((item) => item['id'] == productId);
+
           if (existingCartItemIndex != -1) {
-            // Increment quantity if the item is already in the cart
             _cartItems[existingCartItemIndex]['quantity']++;
           } else {
-            // Add a new item to the cart
             _cartItems.add({
               'id': productId,
               'name': productData['name'],
               'price': productData['price'],
               'description': productData['description'],
-              'quantity': 1, // Default quantity for a new cart item
+              'quantity': 1,
             });
           }
         });
 
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Product added to cart!")),
-          );
-        }
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("No product found with this code")),
-          );
-        }
-      }
-    } catch (e) {
-      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Error fetching product: $e")),
+          SnackBar(content: Text("${productData['name']} added to cart!")),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("No product found with this code")),
         );
       }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error fetching product: $e")),
+      );
     }
   }
 
@@ -192,7 +219,7 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
                 String scannedCode = capture.barcodes.first.rawValue ?? "";
 
                 // Delay pop to prevent multiple detections
-                await Future.delayed(Duration(milliseconds: 500));
+                await Future.delayed(Duration(seconds: 1));
 
                 if (!mounted) return; // Check before using context
                 WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -227,8 +254,7 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
                       }
                     });
 
-                    ScaffoldMessenger.of(state.context as BuildContext)
-                        .showSnackBar(
+                    ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                           content:
                               Text("${productData['name']} added to cart!")),
@@ -236,8 +262,7 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
                   }
                 } else {
                   if (mounted) {
-                    ScaffoldMessenger.of(state.context as BuildContext)
-                        .showSnackBar(
+                    ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text("Product not found!")),
                     );
                   }
@@ -292,138 +317,141 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = Provider.of<ThemeProvider>(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text("Register Product"),
-        actions: [
-          IconButton(
-            icon: Icon(
-                themeProvider.isDarkMode ? Icons.dark_mode : Icons.light_mode),
-            onPressed: () {
-              themeProvider.toggleTheme();
-            },
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, child) {
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text("Register Product"),
+            actions: [
+              IconButton(
+                icon: Icon(
+                    themeProvider.isDarkMode ? Icons.dark_mode : Icons.light_mode),
+                onPressed: () {
+                  themeProvider.toggleTheme();
+                },
+              ),
+            ],
           ),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: SingleChildScrollView(
-          child: Flexible(
-            child: Column(
-              children: [
-                _buildTextField(
+          body: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: SingleChildScrollView(
+              child: Column(
+                spacing: 10,
+                children: [
+                  _buildTextField(
+                      decoration: InputDecoration(border: OutlineInputBorder()),
+                      controller: _nameController,
+                      labelText: "Product Name"),
+                  _buildTextField(
                     decoration: InputDecoration(border: OutlineInputBorder()),
-                    controller: _nameController,
-                    labelText: "Product Name"),
-                _buildTextField(
-                  decoration: InputDecoration(border: OutlineInputBorder()),
-                  controller: _priceController,
-                  labelText: "Price",
-                  keyboardType: TextInputType.number,
-                ),
-                _buildTextField(
-                    decoration: InputDecoration(border: OutlineInputBorder()),
-                    controller: _descriptionController,
-                    labelText: "Description"),
-                _buildTextField(
-                  decoration: InputDecoration(border: OutlineInputBorder()),
-                  controller: _quantityController,
-                  labelText: "Quantity",
-                  keyboardType: TextInputType.number,
-                ),
-                const SizedBox(height: 16.0),
-                ElevatedButton(
-                  onPressed: _isProcessing
-                      ? null
-                      : _registerProduct, // Disable button while processing
-                  child: _isProcessing
-                      ? const CircularProgressIndicator() // Show a loading indicator while processing
-                      : const Text("Register Product and Generate QR Code"),
-                ),
-                const SizedBox(height: 24.0),
-                _buildTextField(
-                  decoration: InputDecoration(border: OutlineInputBorder()),
-                  controller: _uniqueCodeController,
-                  labelText: "Enter Unique Code to Add to Cart",
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: _fetchProductByUniqueNumber,
-                  child: const Text("Fetch and Add to Cart"),
-                ),
-                const SizedBox(height: 24.0),
-                if (_generatedQRCode != null)
-                  Screenshot(
-                    controller: screenshotController,
-                    child: Column(
-                      children: [
-                        const Text("QR Code for Product ID:"),
-                        QrImageView(
-                          data: _generatedQRCode!,
-                          version: QrVersions.auto,
-                          size: 200.0,
-                        ),
-                        const SizedBox(height: 10),
-                        ElevatedButton(
-                          onPressed: _captureQRCodeScreenshot,
-                          child: const Text("Save QR Code"),
-                        ),
-                      ],
-                    ),
+                    controller: _priceController,
+                    labelText: "Price",
+                    keyboardType: TextInputType.number,
                   ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: _scanQRCode,
-                  child: const Text("Scan QR Code"),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: _navigateToQRCodeDisplayScreen,
-                  child: const Text("Show Scanned QR Codes"),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => ProductListScreen()),
-                    );
-                  },
-                  child: const Text("List of All Products"),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const UniqueNumberDisplayScreen(),
+                  _buildTextField(
+                      decoration: InputDecoration(border: OutlineInputBorder()),
+                      controller: _descriptionController,
+                      labelText: "Description"),
+                  _buildTextField(
+                    decoration: InputDecoration(border: OutlineInputBorder()),
+                    controller: _quantityController,
+                    labelText: "Quantity",
+                    keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 16.0),
+                  ElevatedButton(
+                    onPressed: _isProcessing
+                        ? null
+                        : _registerProduct, // Disable button while processing
+                    child: _isProcessing
+                        ? const CircularProgressIndicator() // Show a loading indicator while processing
+                        : const Text("Register Product and Generate QR Code"),
+                  ),
+                  const SizedBox(height: 24.0),
+                  _buildTextField(
+                    decoration: InputDecoration(border: OutlineInputBorder()),
+                    controller: _uniqueCodeController,
+                    labelText: "Enter Unique Code to Add to Cart",
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: _fetchProductByUniqueNumber,
+                    child: const Text("Fetch and Add to Cart"),
+                  ),
+                  const SizedBox(height: 24.0),
+                  if (_generatedQRCode != null)
+                    Screenshot(
+                      controller: screenshotController,
+                      child: Column(
+                        children: [
+                          const Text("QR Code for Product ID:"),
+                          QrImageView(
+                            data: _generatedQRCode!,
+                            version: QrVersions.auto,
+                            size: 200.0,
+                          ),
+                          const SizedBox(height: 10),
+                          ElevatedButton(
+                            onPressed: _captureQRCodeScreenshot,
+                            child: const Text("Save QR Code"),
+                          ),
+                        ],
                       ),
-                    );
-                  },
-                  child: const Text("Show Unique Numbers"),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => CartScreen(
-                                cartItems: _cartItems,
-                                cart: [],
-                              )),
-                    );
-                  },
-                  child: const Text("Go to Cart"),
-                ),
-              ],
+                    ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: _scanQRCode,
+                    child: const Text("Scan QR Code"),
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: _navigateToQRCodeDisplayScreen,
+                    child: const Text("Show Scanned QR Codes"),
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (context) => ProductListScreen()),
+                      );
+                    },
+                    child: const Text("List of All Products"),
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const UniqueNumberDisplayScreen(),
+                        ),
+                      );
+                    },
+                    child: const Text("Show Unique Numbers"),
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (context) => CartScreen(
+                                  cartItems: _cartItems,
+                                  cart: [],
+                                )),
+                      );
+                    },
+                    child: const Text("Go to Cart"),
+                  ),
+                            const SizedBox(height: 10),
+                ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

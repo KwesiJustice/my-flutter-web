@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:pos/screens/cart_screen.dart';
+import 'package:flutter/services.dart'; // Import for Clipboard
 
 class ProductListScreen extends StatefulWidget {
   const ProductListScreen({super.key});
@@ -13,17 +14,18 @@ class ProductListScreenState extends State<ProductListScreen> {
   final List<Map<String, dynamic>> _cart = []; // List to hold cart items
 
   // Fetch products from Firestore
-  Future<List<Map<String, dynamic>>> _fetchProducts() async {
-    final snapshot =
-        await FirebaseFirestore.instance.collection('products').get();
-    return snapshot.docs.map((doc) {
-      return {
-        'id': doc.id,
-        'name': doc['name'],
-        'price': doc['price'],
-        'quantity': doc['quantity'],
-      };
-    }).toList();
+  Stream<List<Map<String, dynamic>>> _fetchProducts() {
+    return FirebaseFirestore.instance.collection('products').snapshots().map((snapshot) {
+      return snapshot.docs.map((doc) {
+        return {
+          'id': doc.id,
+          'name': doc['name'],
+          'price': doc['price'],
+          'quantity': doc['quantity'],
+          'uniqueNumber': doc.data().containsKey('uniqueNumber') ? doc['uniqueNumber'] : 'N/A',
+        };
+      }).toList();
+    });
   }
 
   // Add a product to the cart
@@ -146,8 +148,8 @@ class ProductListScreenState extends State<ProductListScreen> {
           ),
         ],
       ),
-      body: FutureBuilder<List<Map<String, dynamic>>>(
-        future: _fetchProducts(),
+      body: StreamBuilder<List<Map<String, dynamic>>>(
+        stream: _fetchProducts(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -165,17 +167,32 @@ class ProductListScreenState extends State<ProductListScreen> {
               final product = products[index];
               return ListTile(
                 title: Text(product['name']),
-                subtitle: Text('Price: \$${product['price']}'),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Price: \$${product['price']}'),
+                    SelectableText('Unique Code: ${product['uniqueNumber']}'), // Make it selectable
+                  ],
+                ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
                       icon: const Icon(Icons.edit),
-                      onPressed: () => _editProduct(product), // Edit button
+                      onPressed: () => _editProduct(product),
                     ),
                     IconButton(
                       icon: const Icon(Icons.add_shopping_cart),
-                      onPressed: () => _addToCart(product), // Add to cart
+                      onPressed: () => _addToCart(product),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.copy),
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: product['uniqueNumber']));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text("Copied: ${product['uniqueNumber']}")),
+                        );
+                      },
                     ),
                   ],
                 ),

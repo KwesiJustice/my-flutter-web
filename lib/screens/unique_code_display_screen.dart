@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/services.dart';
 
 class UniqueNumberDisplayScreen extends StatelessWidget {
   const UniqueNumberDisplayScreen({super.key});
@@ -31,6 +32,15 @@ class UniqueNumberDisplayScreen extends StatelessWidget {
               return ListTile(
                 title: Text("Product: $productName"),
                 subtitle: Text("Unique Number: $uniqueNumber"),
+                trailing: IconButton(
+                  icon: const Icon(Icons.copy),
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: uniqueNumber.toString()));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text("Copied to clipboard!"))
+                    );
+                  },
+                ),
               );
             },
           );
