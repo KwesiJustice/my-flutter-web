@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:qr_code_scanner/qr_code_scanner.dart';
-import 'dart:io' show Platform;
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 class QRScannerScreen extends StatefulWidget {
   const QRScannerScreen({super.key});
@@ -10,69 +9,41 @@ class QRScannerScreen extends StatefulWidget {
 }
 
 class QRScannerScreenState extends State<QRScannerScreen> {
-  final GlobalKey qrKey = GlobalKey(debugLabel: 'QR');
-  QRViewController? controller;
-  String scannedData = "";
+  String _scannedCode = "No QR Code Scanned";
 
-  @override
-  void reassemble() {
-    super.reassemble();
-    // Re-initialize camera for hot reload (for Android)
-    if (Platform.isAndroid) {
-      controller!.pauseCamera();
+  void _onDetect(BarcodeCapture capture) {
+    final barcode = capture.barcodes.first;
+    if (barcode.rawValue != null) {
+      setState(() {
+        _scannedCode = barcode.rawValue!;
+      });
     }
-    controller!.resumeCamera();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    // Ensure the QR scanner controller is initialized
-  }
-
-  @override
-  void dispose() {
-    // Dispose of the controller properly when navigating away
-    controller?.dispose();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Scan QR Code")),
+      appBar: AppBar(
+        title: const Text('QR Code Scanner'),
+      ),
       body: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Expanded(
-            flex: 5,
-            child: QRView(
-              key: qrKey,
-              onQRViewCreated: _onQRViewCreated,
+          SizedBox(
+            height: 300,
+            child: MobileScanner(
+              onDetect: _onDetect,
             ),
           ),
-          Expanded(
-            flex: 1,
-            child: Center(
-              child: Text(
-                scannedData.isEmpty
-                    ? "Scan a QR Code"
-                    : "Scanned: $scannedData",
-                style: TextStyle(fontSize: 18),
-              ),
-            ),
+          const SizedBox(height: 20),
+          Text(
+            _scannedCode,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            textAlign: TextAlign.center,
           ),
         ],
       ),
     );
-  }
-
-  // QRViewController initialization and data stream listener
-  void _onQRViewCreated(QRViewController controller) {
-    this.controller = controller;
-    controller.scannedDataStream.listen((scanData) {
-      setState(() {
-        scannedData = scanData.code!;
-      });
-    });
   }
 }

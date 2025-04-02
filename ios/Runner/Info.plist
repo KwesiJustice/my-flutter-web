@@ -26,9 +26,5 @@
   </array>
   <key>NSCameraUsageDescription</key>
   <string>This app requires access to the camera to scan QR codes.</string>
-  <key>NSDocumentsDirectoryUsageDescription</key>
-<string>App needs access to documents directory</string>
-<key>NSCameraUsageDescription</key>
-<string>We need access to your camera to scan QR codes</string>
 </dict>
 </plist>
