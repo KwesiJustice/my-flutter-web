@@ -149,14 +149,34 @@ class ProductListScreenState extends State<ProductListScreen> {
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _fetchProducts(),
         builder: (context, snapshot) {
+          // Show a loading indicator while fetching products
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
 
+          // Show error message if the fetch fails
+          if (snapshot.hasError) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error, color: Colors.red),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Failed to load products. Please try again.',
+                    style: TextStyle(color: Colors.red),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          // Show message if no data is found
           if (!snapshot.hasData || snapshot.data!.isEmpty) {
             return const Center(child: Text('No products available'));
           }
 
+          // Proceed with displaying products if data is available
           final products = snapshot.data!;
 
           return ListView.builder(

@@ -35,6 +35,8 @@ Future<void> main() async {
           appId: "1:124639401275:web:df618d2e17c2f6d3cbd31e",
           messagingSenderId: "124639401275",
           projectId: "gojo-109b8",
+          storageBucket: "gojo-109b8.firebasestorage.app",
+          authDomain: "gojo-109b8.firebaseapp.com",
         ),
       );
     } else {

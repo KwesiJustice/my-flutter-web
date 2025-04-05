@@ -1,7 +1,3 @@
-// import 'dart:developer';
-
-// import 'dart:math';
-
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:pos/services/data_services.dart';
@@ -15,26 +11,25 @@ class InventoryController extends GetxController {
 
   @override
   void onInit() {
-    _loadData();
     super.onInit();
+    _loadData();
   }
 
-  get newlist => list.where((e) => e["status"]).map((e) => e).toList();
+  get newlist => list.where((e) => e["status"] == true).toList();
 
-  _loadData() async {
-    _loading.value = false;
+  // Async method for loading data, with improved error handling and state updates
+  Future<void> _loadData() async {
+    _loading.value = true;  // Set loading to true when starting the fetch process
     try {
-      var info = service.getUsers();
-      list.addAll(await info);
+      var info = await service.getUsers();
+      list.assignAll(info); // Use assignAll to avoid adding duplicates
     } catch (e) {
       if (kDebugMode) {
-        print("encountered error !");
+        print("Error encountered while loading data: $e");
       }
-      if (kDebugMode) {
-        print(e);
-      }
+      // Optionally, you can handle more specific errors here (e.g., network issues)
     } finally {
-      _loading.value = true;
+      _loading.value = false;  // Always set loading to false after the fetch is done
     }
   }
 }

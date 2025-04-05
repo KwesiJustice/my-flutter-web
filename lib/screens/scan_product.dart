@@ -21,11 +21,25 @@ class QRScannerScreenState extends State<QRScannerScreen> {
 
   void _onQRViewCreated(QRViewController controller) {
     this.controller = controller;
-    controller.scannedDataStream.listen((scanData) {
-      setState(() {
-        result = scanData;
-      });
-      // Add product to cart using result?.code
+    controller.scannedDataStream.listen((scanData) async {
+      if (result == null) {
+        setState(() {
+          result = scanData;
+        });
+
+        // Pause the camera after a successful scan
+        await controller.pauseCamera();
+
+        // Add a small delay before navigating back
+        await Future.delayed(const Duration(milliseconds: 500));
+
+        // Navigate or process the scanned result
+        if (mounted && result?.code != null) {
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop(result!.code); // Return the scanned code to the previous screen
+          }
+        }
+      }
     });
   }
 

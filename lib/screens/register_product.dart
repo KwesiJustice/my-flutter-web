@@ -57,18 +57,35 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
 
   // Method to register product and generate QR code
   Future<void> _registerProduct() async {
-    final name = _nameController.text;
-    final priceText = _priceController.text;
-    final description = _descriptionController.text;
-    final quantityText = _quantityController.text;
+    final name = _nameController.text.trim();
+    final priceText = _priceController.text.trim();
+    final description = _descriptionController.text.trim();
+    final quantityText = _quantityController.text.trim();
 
-    if (name.isEmpty ||
-        priceText.isEmpty ||
-        description.isEmpty ||
-        quantityText.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please fill in all fields")),
-      );
+    if (name.isEmpty || priceText.isEmpty || description.isEmpty || quantityText.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("All fields are required")),
+        );
+      }
+      return;
+    }
+
+    double? price;
+    int? quantity;
+
+    try {
+      price = double.parse(priceText);
+      quantity = int.parse(quantityText);
+      if (price <= 0 || quantity <= 0) {
+        throw FormatException("Price and quantity must be greater than 0");
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Enter a valid price and quantity")),
+        );
+      }
       return;
     }
 
@@ -77,12 +94,8 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
     });
 
     try {
-      final price = double.parse(priceText);
-      final quantity = int.parse(quantityText);
       final uniqueNumber = _generateUniqueNumber();
-
-      final productRef =
-          await FirebaseFirestore.instance.collection('products').add({
+      final productRef = await FirebaseFirestore.instance.collection('products').add({
         'name': name,
         'price': price,
         'description': description,
@@ -91,6 +104,7 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
         'qrCode': '',
         'createdAt': FieldValue.serverTimestamp(),
       });
+
       await productRef.update({'qrCode': productRef.id});
 
       setState(() {
@@ -99,20 +113,24 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
         _priceController.clear();
         _descriptionController.clear();
         _quantityController.clear();
-        _isProcessing = false;
       });
 
-      ScaffoldMessenger.of(context.mounted as BuildContext).showSnackBar(
-        const SnackBar(content: Text("Product registered successfully!")),
-      );
-    } catch (e) {
-      setState(() {
-        _isProcessing = false;
-      });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Invalid price or quantity format")),
+          const SnackBar(content: Text("Product registered successfully!")),
         );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Failed to register product: $e")),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isProcessing = false;
+        });
       }
     }
   }
@@ -224,6 +242,11 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
                           'description': productData['description'],
                           'quantity': 1,
                         });
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                          content: Text("${productData['name']} added to cart!")),
+                    );
+                    
                       }
                     });
 
@@ -313,21 +336,21 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
             child: Column(
               children: [
                 _buildTextField(
-                    decoration: InputDecoration(border: OutlineInputBorder()),
+                    decoration: const InputDecoration(border: OutlineInputBorder()),
                     controller: _nameController,
                     labelText: "Product Name"),
                 _buildTextField(
-                  decoration: InputDecoration(border: OutlineInputBorder()),
+                  decoration: const InputDecoration(border: OutlineInputBorder()),
                   controller: _priceController,
                   labelText: "Price",
                   keyboardType: TextInputType.number,
                 ),
                 _buildTextField(
-                    decoration: InputDecoration(border: OutlineInputBorder()),
+                    decoration: const InputDecoration(border: OutlineInputBorder()),
                     controller: _descriptionController,
                     labelText: "Description"),
                 _buildTextField(
-                  decoration: InputDecoration(border: OutlineInputBorder()),
+                  decoration: const InputDecoration(border: OutlineInputBorder()),
                   controller: _quantityController,
                   labelText: "Quantity",
                   keyboardType: TextInputType.number,
@@ -343,7 +366,7 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
                 ),
                 const SizedBox(height: 24.0),
                 _buildTextField(
-                  decoration: InputDecoration(border: OutlineInputBorder()),
+                  decoration: const InputDecoration(border: OutlineInputBorder()),
                   controller: _uniqueCodeController,
                   labelText: "Enter Unique Code to Add to Cart",
                 ),
@@ -419,6 +442,7 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
                   },
                   child: const Text("Go to Cart"),
                 ),
+                const SizedBox(height: 10),
               ],
             ),
           ),

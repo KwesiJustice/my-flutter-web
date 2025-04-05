@@ -150,9 +150,9 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  void _signIn() async {
+  Future<void> _signIn() async {
     setState(() {
-      _isSigning = true;
+      _isSigning = true;  // Set loading state to true when the user initiates login
     });
 
     String email = _emailController.text.trim();
@@ -161,12 +161,13 @@ class _LoginPageState extends State<LoginPage> {
     if (email.isEmpty || password.isEmpty) {
       showToast(message: "Please fill in all fields");
       setState(() {
-        _isSigning = false;
+        _isSigning = false;  // Reset loading state if fields are empty
       });
       return;
     }
 
     try {
+      // Attempt to sign in using the Firebase service
       User? user = await _auth.signInWithEmailAndPassword(email, password);
 
       if (user != null) {
@@ -178,16 +179,19 @@ class _LoginPageState extends State<LoginPage> {
         showToast(message: "Invalid credentials, please try again.");
       }
     } on FirebaseAuthException catch (e) {
+      // Handle Firebase authentication errors and display custom messages
       showToast(message: _getErrorMessage(e.code));
     } catch (e) {
+      // Handle any other errors (e.g., network issues)
       showToast(message: "An unexpected error occurred: $e");
+    } finally {
+      setState(() {
+        _isSigning = false;  // Always reset loading state after the sign-in process
+      });
     }
-
-    setState(() {
-      _isSigning = false;
-    });
   }
 
+  // Function to return custom error messages based on the FirebaseAuthException error code
   String _getErrorMessage(String errorCode) {
     switch (errorCode) {
       case "invalid-email":

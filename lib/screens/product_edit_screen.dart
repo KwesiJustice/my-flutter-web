@@ -18,10 +18,31 @@ class EditProductScreenState extends State<EditProductScreen> {
     final priceText = _priceController.text;
     final quantityText = _quantityController.text;
 
-    if (priceText.isNotEmpty && quantityText.isNotEmpty) {
-      final price = double.parse(priceText);
-      final quantity = int.parse(quantityText);
+    if (priceText.isEmpty || quantityText.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Price and quantity cannot be empty")),
+      );
+      return;
+    }
 
+    final price = double.tryParse(priceText);
+    final quantity = int.tryParse(quantityText);
+
+    if (price == null || quantity == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please enter valid numbers for price and quantity")),
+      );
+      return;
+    }
+
+    // Show loading indicator while updating
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
       await FirebaseFirestore.instance
           .collection('products')
           .doc(widget.productId)
@@ -30,11 +51,18 @@ class EditProductScreenState extends State<EditProductScreen> {
         'quantity': quantity,
       });
 
-      ScaffoldMessenger.of(context.mounted as BuildContext).showSnackBar(
+      Navigator.pop(context); // Dismiss the loading dialog
+
+      ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Product updated successfully")),
       );
 
-      Navigator.pop(context.mounted as BuildContext);
+      Navigator.pop(context); // Navigate back to the previous screen
+    } catch (e) {
+      Navigator.pop(context); // Dismiss the loading dialog
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Failed to update product: $e")),
+      );
     }
   }
 

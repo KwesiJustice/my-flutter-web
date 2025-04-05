@@ -42,5 +42,18 @@
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    const firebaseConfig = {
+      apiKey: "AIzaSyDOwVUb1jCn53TNxZIuf3x_bvWeE3IjeW4",
+      authDomain: "gojo-109b8.firebaseapp.com",
+      projectId: "gojo-109b8",
+      storageBucket: "gojo-109b8.firebasestorage.app",
+      messagingSenderId: "124639401275",
+      appId: "1:124639401275:web:df618d2e17c2f6d3cbd31e"
+    };
+  // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+  </script>
 </body>
 </html>

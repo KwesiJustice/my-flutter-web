@@ -60,25 +60,56 @@ class CartScreenState extends State<CartScreen> {
     });
   }
 
-  Future<void> _checkout() async {
-    if (_selectedPaymentMethod == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please select a payment method")),
-      );
-      return;
-    }
+Future<void> _checkout() async {
+  if (_selectedPaymentMethod == null) {
+    // Prompt user to select a payment method
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Please select a payment method")),
+    );
+    return;
+  }
 
+  // Start the payment processing flow
+  try {
+    // If the payment method is cash, handle cash payment flow
     if (_selectedPaymentMethod == "Cash") {
       bool isConfirmed = await _handleCashPayment();
       if (isConfirmed) {
+        // Process payment if confirmed
         await _processPayment("Cash");
-        _generateReceipt();
+        // Generate and print the receipt
+        await _generateReceipt();
+        // Clear the cart after payment
+        _clearCart();
       }
     } else {
+      // Process other payment methods (e.g., Credit, Mobile Money)
       await _processPayment(_selectedPaymentMethod!);
-      _generateReceipt();
+      // Generate and print the receipt
+      await _generateReceipt();
+      // Clear the cart after payment
+      _clearCart();
+    }
+  } catch (e) {
+    // Handle any errors that occur during the checkout process
+    if (mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Payment processing failed: $e")),
+    );
     }
   }
+}
+
+void _clearCart() {
+  setState(() {
+    _cartItems.clear();
+  });
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text("Cart cleared after payment")),
+  );
+}
+
+
 
   Future<bool> _handleCashPayment() async {
     return await showDialog<bool>(
@@ -179,9 +210,11 @@ class CartScreenState extends State<CartScreen> {
 
       Navigator.pop(context.mounted as BuildContext);
     } catch (e) {
-      ScaffoldMessenger.of(context.mounted as BuildContext).showSnackBar(
+  if (mounted){
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Failed to process payment: $e")),
       );
+    }
     }
   }
 

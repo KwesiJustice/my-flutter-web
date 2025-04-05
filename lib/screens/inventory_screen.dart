@@ -100,6 +100,11 @@ class InventoryScreenState extends State<InventoryScreen> {
                         _quantityController.clear();
                         _priceController.clear();
                         _descriptionController.clear();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Item added successfully'),
+                          ),
+                        );
                       } catch (e) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -114,16 +119,16 @@ class InventoryScreenState extends State<InventoryScreen> {
                         ),
                       );
                     }
-                   
+                  
                   },
                   
                   child: const Center(
                     child:
-                   Text('Add Item')),
+                  Text('Add Item')),
                   
                 ),
-                 
-                 const SizedBox(width: 50,),
+                
+                const SizedBox(width: 50,),
                 Expanded(
                   child: ListView.builder(
                     itemCount: inventory.items.length,

@@ -32,42 +32,45 @@ class CheckoutScreenState extends State<CheckoutScreen> {
             ),
             ElevatedButton(
               onPressed: () {
-                double cashReceived =
-                    double.tryParse(cashController.text) ?? 0.0;
-                if (cashReceived >= totalAmount) {
-                  change = cashReceived - totalAmount;
-                  // Save transaction to Firestore
-                  saveTransaction("Cash", totalAmount, change);
+                double cashReceived = double.tryParse(cashController.text) ?? 0.0;
+                if (cashReceived == 0.0) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                        content:
-                            Text("Change: \$${change.toStringAsFixed(2)}")),
+                    const SnackBar(content: Text("Please enter a valid amount")),
                   );
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text("Insufficient cash received")),
-                  );
+                  return;
                 }
+                if (cashReceived < totalAmount) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Insufficient cash received")),
+                  );
+                  return;
+                }
+
+                change = cashReceived - totalAmount;
+                saveTransaction("Cash", totalAmount, change);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text("Change: \$${change.toStringAsFixed(2)}")),
+                );
               },
               child: const Text("Proceed with Cash"),
             ),
             ElevatedButton(
               onPressed: () async {
                 try {
-                  String paypalUrl =
-                      await payPalService.createOrder(totalAmount);
+                  String paypalUrl = await payPalService.createOrder(totalAmount);
                   Navigator.push(
-                    context.mounted as BuildContext,
+                    context,
                     MaterialPageRoute(
                       builder: (context) =>
                           PaypalPaymentScreen(paymentUrl: paypalUrl),
                     ),
                   );
                 } catch (e) {
-                  ScaffoldMessenger.of(context.mounted as BuildContext)
-                      .showSnackBar(
+                  if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text("Error: $e")),
                   );
+                }
                 }
               },
               child: const Text("Proceed with PayPal"),

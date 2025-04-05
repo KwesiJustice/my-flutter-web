@@ -1,5 +1,3 @@
-// ignore_for_file: use_build_context_synchronously
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -59,40 +57,25 @@ class _SignUpPageState extends State<SignUpPage> {
                     style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 30),
-                  FormContainerWidget(
-                    icon: Icons.person,
-                    decoration:
-                        const InputDecoration(border: OutlineInputBorder()),
+                  _buildTextField(
                     controller: _usernameController,
                     hintText: "Username",
-                    textInputType: TextInputType.text,
-                    suffixIcon: null,
+                    icon: Icons.person,
                     isPasswordField: false,
-                    obscureText: false,
                   ),
                   const SizedBox(height: 10),
-                  FormContainerWidget(
-                    icon: Icons.email,
-                    decoration:
-                        const InputDecoration(border: OutlineInputBorder()),
+                  _buildTextField(
                     controller: _emailController,
                     hintText: "Email",
-                    textInputType: TextInputType.emailAddress,
-                    suffixIcon: null,
+                    icon: Icons.email,
                     isPasswordField: false,
-                    obscureText: false,
                   ),
                   const SizedBox(height: 10),
-                  FormContainerWidget(
-                    icon: Icons.lock,
-                    decoration:
-                        const InputDecoration(border: OutlineInputBorder()),
+                  _buildTextField(
                     controller: _passwordController,
                     hintText: "Password",
-                    textInputType: TextInputType.text,
-                    suffixIcon: null,
+                    icon: Icons.lock,
                     isPasswordField: true,
-                    obscureText: true,
                   ),
                   const SizedBox(height: 30),
                   GestureDetector(
@@ -169,6 +152,27 @@ class _SignUpPageState extends State<SignUpPage> {
     );
   }
 
+  // A method to build reusable form input fields
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String hintText,
+    required IconData icon,
+    required bool isPasswordField,
+  }) {
+    return FormContainerWidget(
+      icon: icon,
+      decoration: const InputDecoration(border: OutlineInputBorder()),
+      controller: controller,
+      hintText: hintText,
+      textInputType: isPasswordField
+          ? TextInputType.text
+          : TextInputType.emailAddress,
+      suffixIcon: null,
+      isPasswordField: isPasswordField,
+      obscureText: isPasswordField,
+    );
+  }
+
   void _signUp() async {
     if (_emailController.text.isEmpty ||
         _passwordController.text.isEmpty ||
@@ -201,9 +205,10 @@ class _SignUpPageState extends State<SignUpPage> {
           'email': email,
           'createdAt': FieldValue.serverTimestamp(),
         });
-
+      if (mounted){
         showToast(message: "User successfully created");
         Navigator.pushReplacementNamed(context, "/home");
+      }
       } else {
         showToast(message: "An error occurred. Please try again.");
       }

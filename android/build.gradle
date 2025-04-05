@@ -1,6 +1,6 @@
 buildscript {
     ext {
-        kotlin_version = '1.8.10' // Kotlin version
+        kotlin_version = '1.9.20' // Kotlin version
         agpVersion = '8.4.0' // Android Gradle Plugin version
     }
 
@@ -11,7 +11,7 @@ buildscript {
 
     dependencies {
         classpath "com.android.tools.build:gradle:$agpVersion" // Use variable for AGP version
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.8.10" // Use variable for Kotlin version
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.20" // Use variable for Kotlin version
         classpath "com.google.gms:google-services:4.4.2" // Google services plugin
     }
 }
