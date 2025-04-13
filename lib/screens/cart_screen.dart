@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class CartScreen extends StatefulWidget {
   final List<Map<String, dynamic>> cartItems;
@@ -203,12 +207,12 @@ void _clearCart() {
         });
       }
 
-      ScaffoldMessenger.of(context.mounted as BuildContext).showSnackBar(
-        SnackBar(
-            content: Text("$paymentMethod payment completed successfully!")),
-      );
-
-      Navigator.pop(context.mounted as BuildContext);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("$paymentMethod payment completed successfully!")),
+        );
+        Navigator.pop(context);
+      }
     } catch (e) {
   if (mounted){
       ScaffoldMessenger.of(context).showSnackBar(
@@ -217,6 +221,33 @@ void _clearCart() {
     }
     }
   }
+
+  Future<void> _saveCartForLater() async {
+  SharedPreferences prefs = await SharedPreferences.getInstance();
+  String cartJson = json.encode(_cartItems);
+  await prefs.setString('savedCart', cartJson);
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text("Cart saved for later")),
+  );
+}
+
+
+Future<void> _loadSavedCart() async {
+  SharedPreferences prefs = await SharedPreferences.getInstance();
+  String? savedCart = prefs.getString('savedCart');
+  if (savedCart != null) {
+    List<Map<String, dynamic>> cart = List<Map<String, dynamic>>.from(
+      json.decode(savedCart).map((item) => Map<String, dynamic>.from(item)),
+    );
+    setState(() {
+      _cartItems = cart;
+      _calculateTotal();
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Saved cart loaded")),
+    );
+  }
+}
 
   Future<void> _generateReceipt() async {
     final pdf = pw.Document();
@@ -267,6 +298,19 @@ void _clearCart() {
     await Printing.layoutPdf(
         onLayout: (PdfPageFormat format) async => pdf.save());
   }
+
+TextEditingController searchController = TextEditingController();
+List<Map<String, dynamic>> filteredItems = [];
+
+void searchItems() {
+  setState(() {
+    filteredItems = _cartItems
+        .where((item) => item['name']
+            .toLowerCase()
+            .contains(searchController.text.toLowerCase()))
+        .toList();
+  });
+}
 
   @override
   Widget build(BuildContext context) {
@@ -338,6 +382,16 @@ void _clearCart() {
               onPressed: _checkout,
               child: const Text("Proceed to Payment"),
             ),
+              const SizedBox(height: 16),
+            ElevatedButton(
+  onPressed: _saveCartForLater,
+  child: const Text("Save Cart for Later"),
+),
+  const SizedBox(height: 16),
+ElevatedButton(
+  onPressed: _loadSavedCart,
+  child: const Text("Load Saved Cart"),
+),
           ],
         ),
       ),

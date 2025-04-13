@@ -25,6 +25,7 @@ class QRScannerScreenState extends State<QRScannerScreen> {
   bool _isScanning = false;
   String _scanMessage = "Scan a QR Code to continue";
 
+  // Method to handle barcode detection
   void _onDetect(BarcodeCapture capture) async {
     final barcode = capture.barcodes.first;
     if (barcode.rawValue != null) {
@@ -34,11 +35,11 @@ class QRScannerScreenState extends State<QRScannerScreen> {
         _isScanning = true;
       });
 
-      // Pause the camera after detecting the first code
+      // Stop the camera after detecting the first code
       await controller.stop();
       await Future.delayed(const Duration(milliseconds: 500));
 
-      // Navigate back with the scanned code
+      // Navigate back with the scanned QR code
       if (mounted && _scannedCode.isNotEmpty) {
         Navigator.of(context).pop(_scannedCode);
       }
@@ -62,6 +63,7 @@ class QRScannerScreenState extends State<QRScannerScreen> {
           SizedBox(
             height: 300,
             child: MobileScanner(
+              controller: controller,
               onDetect: _onDetect,
             ),
           ),

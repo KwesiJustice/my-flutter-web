@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:path/path.dart' as path;
 import 'package:pos/screens/cart_screen.dart';
 import 'package:pos/screens/product_list_screen.dart';
@@ -337,7 +336,8 @@ setState(() {
                     keyboardType: TextInputType.number,
                   ),
                   _buildTextField(
-                      decoration: const InputDecoration(border: OutlineInputBorder()),
+                      decoration: const InputDecoration(
+                      border: OutlineInputBorder(),),
                       controller: _descriptionController,
                       labelText: "Description"),
                   _buildTextField(
