@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:path/path.dart' as path;
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'package:pos/screens/cart_screen.dart';
 import 'package:pos/screens/product_list_screen.dart';
 import 'package:pos/screens/qr_code_display_screen.dart';
@@ -13,6 +15,7 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:printing/printing.dart';
 
 class ProductRegistrationScreen extends StatefulWidget {
   const ProductRegistrationScreen({super.key});
@@ -253,45 +256,80 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
   }
 
   // Method to capture screenshot of QR code
-Future<void> _captureQRCodeScreenshot() async {
-  if (_generatedQRCode != null) {
-    final directory = await getApplicationDocumentsDirectory();
+  Future<void> _captureQRCodeScreenshot() async {
+    if (_generatedQRCode != null) {
+      final directory = await getApplicationDocumentsDirectory();
 
-    try {
-      final imagePath = path.join(directory.path, '${_generatedQRCode!}.png');
-      final imageFilePath = await screenshotController.captureAndSave(
-        directory.path,
-        fileName: '${_generatedQRCode!}.png',
-      );
-
-if (imageFilePath == null) {
-  // saving failed
-  if (mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Failed to capture QR Code image.")),
-    );
-  }
-  return;
-}
-
-setState(() {
-  _scannedQRCodes.add(imageFilePath);
-});
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("QR Code saved at $imagePath")),
+      try {
+        final imagePath = path.join(directory.path, '${_generatedQRCode!}.png');
+        final imageFilePath = await screenshotController.captureAndSave(
+          directory.path,
+          fileName: '${_generatedQRCode!}.png',
         );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Failed to save QR Code: $e")),
-        );
+
+        if (imageFilePath == null) {
+          // saving failed
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text("Failed to capture QR Code image.")),
+            );
+          }
+          return;
+        }
+
+        setState(() {
+          _scannedQRCodes.add(imageFilePath);
+        });
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("QR Code saved at $imagePath")),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("Failed to save QR Code: $e")),
+          );
+        }
       }
     }
   }
-}
+
+  Future<void> _printQRCode() async {
+    if (_generatedQRCode != null) {
+      final image = await screenshotController.capture();
+      if (image != null) {
+      await Printing.layoutPdf(
+        onLayout: (PdfPageFormat format) async {
+          final doc = pw.Document();
+          final imageWidget = pw.MemoryImage(image);
+          doc.addPage(
+            pw.Page(
+              build: (pw.Context context) {
+                return pw.Center(
+                  child: pw.Image(imageWidget),
+                );
+              },
+            ),
+          );
+          return doc.save();
+        },
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Printing QR Code...")),
+        );
+      }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Failed to capture QR Code for printing.")),
+          );
+        }
+      }
+    }
+  }
 
   void _navigateToQRCodeDisplayScreen() {
     Navigator.push(
@@ -369,8 +407,13 @@ setState(() {
                   const SizedBox(height: 24.0),
                   if (_generatedQRCode != null)
                     Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        const Text("QR Code for Product ID:"),
+                        const Text(
+                          "QR Code for Product ID:",
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 8),
                         Screenshot(
                           controller: screenshotController,
                           child: QrImageView(
@@ -379,10 +422,29 @@ setState(() {
                             size: 200.0,
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        ElevatedButton(
-                          onPressed: _captureQRCodeScreenshot,
-                          child: const Text("Save QR Code"),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 16,
+                          runSpacing: 10,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            ElevatedButton.icon(
+                              onPressed: _captureQRCodeScreenshot,
+                              icon: const Icon(Icons.save),
+                              label: const Text("Save QR Code"),
+                            ),
+                            ElevatedButton.icon(
+                              onPressed: _printQRCode,
+                              icon: const Icon(Icons.print),
+                              label: const Text("Print QR Code"),
+                            ),
+                            // Uncomment the following when share functionality is implemented
+                            // ElevatedButton.icon(
+                            //   onPressed: _shareQRCode,
+                            //   icon: const Icon(Icons.share),
+                            //   label: const Text("Share QR Code"),
+                            // ),
+                          ],
                         ),
                       ],
                     ),

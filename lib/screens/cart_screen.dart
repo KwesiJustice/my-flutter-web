@@ -226,9 +226,15 @@ void _clearCart() {
   SharedPreferences prefs = await SharedPreferences.getInstance();
   String cartJson = json.encode(_cartItems);
   await prefs.setString('savedCart', cartJson);
+  setState(() {
+    _cartItems.clear();       // ✅ This clears the cart
+    _calculateTotal();        // ✅ This updates the total to reflect the empty cart
+  });
+  if (mounted) {
   ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text("Cart saved for later")),
+    const SnackBar(content: Text("Cart saved for later and cleared")),
   );
+  }
 }
 
 
@@ -243,9 +249,11 @@ Future<void> _loadSavedCart() async {
       _cartItems = cart;
       _calculateTotal();
     });
+    if (mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text("Saved cart loaded")),
     );
+    }
   }
 }
 
@@ -378,20 +386,32 @@ void searchItems() {
                   setState(() => _selectedPaymentMethod = value),
             ),
             const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _checkout,
-              child: const Text("Proceed to Payment"),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _checkout,
+                    child: const Text("Proceed to Payment"),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _saveCartForLater,
+                    child: const Text("Save Cart for Later"),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _loadSavedCart,
+                    child: const Text("Load Saved Cart"),
+                  ),
+                ),
+              ],
             ),
-              const SizedBox(height: 16),
-            ElevatedButton(
-  onPressed: _saveCartForLater,
-  child: const Text("Save Cart for Later"),
-),
-  const SizedBox(height: 16),
-ElevatedButton(
-  onPressed: _loadSavedCart,
-  child: const Text("Load Saved Cart"),
-),
           ],
         ),
       ),
