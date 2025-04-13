@@ -27,18 +27,17 @@ Future<void> main() async {
   //   WebView.platform = SurfaceAndroidWebView();
   // }
 
+  const firebaseConfig = FirebaseOptions(
+    apiKey: "AIzaSyDOwVUb1jCn53TNxZIuf3x_bvWeE3IjeW4",
+    appId: "1:124639401275:web:df618d2e17c2f6d3cbd31e",
+    messagingSenderId: "124639401275",
+    projectId: "gojo-109b8",
+    authDomain: "gojo-109b8.firebaseapp.com",
+  );
+
   try {
     if (kIsWeb) {
-      await Firebase.initializeApp(
-        options: const FirebaseOptions(
-          apiKey: "AIzaSyDOwVUb1jCn53TNxZIuf3x_bvWeE3IjeW4",
-          appId: "1:124639401275:web:df618d2e17c2f6d3cbd31e",
-          messagingSenderId: "124639401275",
-          projectId: "gojo-109b8",
-          storageBucket: "gojo-109b8.firebasestorage.app",
-          authDomain: "gojo-109b8.firebaseapp.com",
-        ),
-      );
+      await Firebase.initializeApp(options: firebaseConfig);
     } else {
       await Firebase.initializeApp();
     }
@@ -85,8 +84,28 @@ class MyApp extends StatelessWidget {
       useInheritedMediaQuery: true,
       locale: DevicePreview.locale(context),
       builder: DevicePreview.appBuilder,
-      // theme: ThemeData.light(),
-      darkTheme: ThemeData.dark(),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.purple,
+          brightness: Brightness.dark,
+        ),
+        textTheme: TextTheme(
+          displayLarge: TextStyle(
+            fontSize: 50,
+            fontWeight: FontWeight.bold,
+          ),
+          titleLarge: GoogleFonts.oswald(
+            textStyle: Theme.of(context).textTheme.displayLarge?.copyWith(inherit: true),
+            fontSize: 48,
+            fontWeight: FontWeight.w700,
+            fontStyle: FontStyle.italic,
+          ),
+          bodyMedium: GoogleFonts.merriweather(),
+          displaySmall: GoogleFonts.pacifico(),
+        ),
+      ),
       themeMode: themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
 
       title: 'POS',

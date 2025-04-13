@@ -3,7 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:pos/controllers/data_controllers.dart';
 
-class AddItemPage extends StatelessWidget {
+class AddItemPage extends StatefulWidget {
+  const AddItemPage({super.key});
+
+  @override
+  AddItemPageState createState() => AddItemPageState();
+}
+
+class AddItemPageState extends State<AddItemPage> {
   final InventoryController controller = Get.put(InventoryController());
 
   final TextEditingController _nameController = TextEditingController();
@@ -12,7 +19,7 @@ class AddItemPage extends StatelessWidget {
   final TextEditingController _quantityController = TextEditingController();
   final TextEditingController _imageUrlController = TextEditingController();
 
-  AddItemPage({super.key});
+  bool _isLoading = false; // To show the loading indicator
 
   // Function to handle adding an item to Firestore
   Future<void> _addItem() async {
@@ -22,11 +29,16 @@ class AddItemPage extends StatelessWidget {
         _priceController.text.isEmpty ||
         _quantityController.text.isEmpty ||
         _imageUrlController.text.isEmpty) {
-      ScaffoldMessenger.of(Get.context!).showSnackBar(
+      if (!mounted) return; // Ensure widget is mounted before calling context
+      ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Please fill in all fields")),
       );
       return;
     }
+
+    setState(() {
+      _isLoading = true; // Show loading indicator
+    });
 
     try {
       // Prepare the item data
@@ -48,17 +60,25 @@ class AddItemPage extends StatelessWidget {
       _quantityController.clear();
       _imageUrlController.clear();
 
+      if (!mounted) return; // Ensure widget is still mounted
       // Show success message
-      ScaffoldMessenger.of(Get.context!).showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Item added successfully")),
       );
 
       // Optionally, navigate back or show a success dialog
       Get.back();
     } catch (e) {
-      ScaffoldMessenger.of(Get.context!).showSnackBar(
+      if (!mounted) return; // Ensure widget is still mounted
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Error: $e")),
       );
+    } finally {
+      if (!mounted) return; // Ensure widget is still mounted
+      setState(() {
+        _isLoading = false; // Hide loading indicator
+      });
     }
   }
 
@@ -68,36 +88,41 @@ class AddItemPage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Add Item'),
       ),
-      body: Column(
-        children: [
-          TextField(
-            controller: _nameController,
-            decoration: const InputDecoration(labelText: 'Item Name'),
-          ),
-          TextField(
-            controller: _descriptionController,
-            decoration: const InputDecoration(labelText: 'Item Description'),
-          ),
-          TextField(
-            controller: _priceController,
-            decoration: const InputDecoration(labelText: 'Price'),
-            keyboardType: TextInputType.number,
-          ),
-          TextField(
-            controller: _quantityController,
-            decoration: const InputDecoration(labelText: 'Quantity'),
-            keyboardType: TextInputType.number,
-          ),
-          TextField(
-            controller: _imageUrlController,
-            decoration: const InputDecoration(labelText: 'Image URL'),
-          ),
-          const SizedBox(height: 20),
-          ElevatedButton(
-            onPressed: _addItem,
-            child: const Text('Add Item'),
-          ),
-        ],
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            TextField(
+              controller: _nameController,
+              decoration: const InputDecoration(labelText: 'Item Name'),
+            ),
+            TextField(
+              controller: _descriptionController,
+              decoration: const InputDecoration(labelText: 'Item Description'),
+            ),
+            TextField(
+              controller: _priceController,
+              decoration: const InputDecoration(labelText: 'Price'),
+              keyboardType: TextInputType.number,
+            ),
+            TextField(
+              controller: _quantityController,
+              decoration: const InputDecoration(labelText: 'Quantity'),
+              keyboardType: TextInputType.number,
+            ),
+            TextField(
+              controller: _imageUrlController,
+              decoration: const InputDecoration(labelText: 'Image URL'),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: _isLoading ? null : _addItem, // Disable button while loading
+              child: _isLoading
+                  ? const CircularProgressIndicator() // Show loading indicator
+                  : const Text('Add Item'),
+            ),
+          ],
+        ),
       ),
     );
   }

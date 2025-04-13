@@ -24,18 +24,24 @@ class UniqueNumberDisplayScreen extends StatelessWidget {
             );
           }
 
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+          final productDocs = snapshot.data?.docs;
+          if (productDocs == null || productDocs.isEmpty) {
             return const Center(child: Text("No unique numbers found."));
           }
 
-          final products = snapshot.data!.docs;
-
           return ListView.builder(
-            itemCount: products.length,
+            itemCount: productDocs.length,
             itemBuilder: (context, index) {
-              final product = products[index].data() as Map<String, dynamic>;
-              final uniqueNumber = product['uniqueNumber'];
-              final productName = product['name'];
+              final productData = productDocs[index].data() as Map<String, dynamic>?;
+
+              if (productData == null) {
+                return const ListTile(
+                  title: Text("Invalid product data"),
+                );
+              }
+
+              final uniqueNumber = productData['uniqueNumber'] ?? 'N/A';
+              final productName = productData['name'] ?? 'Unnamed Product';
 
               return ListTile(
                 title: Text("Product: $productName"),

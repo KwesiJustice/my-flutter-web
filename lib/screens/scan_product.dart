@@ -5,13 +5,13 @@ class QRScannerScreen extends StatefulWidget {
   const QRScannerScreen({super.key});
 
   @override
-  QRScannerScreenState createState() => QRScannerScreenState();
+  State<QRScannerScreen> createState() => _QRScannerScreenState();
 }
 
-class QRScannerScreenState extends State<QRScannerScreen> {
-  final GlobalKey qrKey1 = GlobalKey(debugLabel: 'QR');
-  Barcode? result;
+class _QRScannerScreenState extends State<QRScannerScreen> {
+  final GlobalKey qrKey = GlobalKey(debugLabel: 'QR');
   QRViewController? controller;
+  bool isScanning = false;
 
   @override
   void dispose() {
@@ -21,23 +21,18 @@ class QRScannerScreenState extends State<QRScannerScreen> {
 
   void _onQRViewCreated(QRViewController controller) {
     this.controller = controller;
+
     controller.scannedDataStream.listen((scanData) async {
-      if (result == null) {
+      if (!isScanning && scanData.code != null) {
         setState(() {
-          result = scanData;
+          isScanning = true;
         });
 
-        // Pause the camera after a successful scan
         await controller.pauseCamera();
+        await Future.delayed(const Duration(milliseconds: 400));
 
-        // Add a small delay before navigating back
-        await Future.delayed(const Duration(milliseconds: 500));
-
-        // Navigate or process the scanned result
-        if (mounted && result?.code != null) {
-          if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop(result!.code); // Return the scanned code to the previous screen
-          }
+        if (mounted && Navigator.of(context).canPop()) {
+          Navigator.of(context).pop(scanData.code);
         }
       }
     });
@@ -46,17 +41,31 @@ class QRScannerScreenState extends State<QRScannerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Scan Product QR Code")),
+      appBar: AppBar(title: const Text("Scan Product QR Code")),
       body: Column(
         children: [
           Expanded(
             flex: 5,
             child: QRView(
-              key: qrKey1,
+              key: qrKey,
               onQRViewCreated: _onQRViewCreated,
+              overlay: QrScannerOverlayShape(
+                borderColor: Colors.blue,
+                borderRadius: 10,
+                borderLength: 30,
+                borderWidth: 10,
+                cutOutSize: MediaQuery.of(context).size.width * 0.8,
+              ),
             ),
           ),
-          if (result != null) Text('Scanned Product ID: ${result!.code}'),
+          Expanded(
+            flex: 1,
+            child: Center(
+              child: isScanning
+                  ? const Text("QR Code scanned. Redirecting...")
+                  : const Text("Scan a product QR code"),
+            ),
+          ),
         ],
       ),
     );

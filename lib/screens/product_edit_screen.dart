@@ -14,14 +14,14 @@ class EditProductScreenState extends State<EditProductScreen> {
   final _priceController = TextEditingController();
   final _quantityController = TextEditingController();
 
+  // Update product in Firestore
   Future<void> _updateProduct() async {
     final priceText = _priceController.text;
     final quantityText = _quantityController.text;
 
+    // Validate inputs
     if (priceText.isEmpty || quantityText.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Price and quantity cannot be empty")),
-      );
+      _showMessage("Price and quantity cannot be empty");
       return;
     }
 
@@ -29,18 +29,12 @@ class EditProductScreenState extends State<EditProductScreen> {
     final quantity = int.tryParse(quantityText);
 
     if (price == null || quantity == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please enter valid numbers for price and quantity")),
-      );
+      _showMessage("Please enter valid numbers for price and quantity");
       return;
     }
 
-    // Show loading indicator while updating
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
-    );
+    // Show loading indicator
+    _showLoadingDialog();
 
     try {
       await FirebaseFirestore.instance
@@ -51,19 +45,35 @@ class EditProductScreenState extends State<EditProductScreen> {
         'quantity': quantity,
       });
 
-      Navigator.pop(context); // Dismiss the loading dialog
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Product updated successfully")),
-      );
-
-      Navigator.pop(context); // Navigate back to the previous screen
+      // Success
+      if (mounted) {Navigator.pop(context); }// Dismiss the loading dialog
+      _showMessage("Product updated successfully", success: true);
+    if (mounted) { Navigator.pop(context); }
+     // Navigate back to the previous screen
     } catch (e) {
-      Navigator.pop(context); // Dismiss the loading dialog
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Failed to update product: $e")),
-      );
+      // Error
+      if (mounted) {Navigator.pop(context); }// Dismiss the loading dialog
+      _showMessage("Failed to update product: $e");
     }
+  }
+
+  // Show Snackbar messages
+  void _showMessage(String message, {bool success = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: success ? Colors.green : Colors.red,
+      ),
+    );
+  }
+
+  // Show loading dialog
+  void _showLoadingDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator()),
+    );
   }
 
   @override
