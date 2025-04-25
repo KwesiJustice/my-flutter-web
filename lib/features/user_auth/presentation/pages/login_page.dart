@@ -59,7 +59,8 @@ class _LoginPageState extends State<LoginPage> {
                 FormContainerWidget(
                   icon: Icons.person,
                   decoration:
-                      const InputDecoration(border: OutlineInputBorder()),
+                      const InputDecoration(border: OutlineInputBorder(),
+                      ),
                   controller: _emailController,
                   hintText: "Email",
                   textInputType: TextInputType.emailAddress,

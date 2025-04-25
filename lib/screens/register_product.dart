@@ -41,12 +41,17 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
   Widget _buildTextField({
     required TextEditingController controller,
     required String labelText,
+    required IconData icon,
     TextInputType keyboardType = TextInputType.text,
     required InputDecoration decoration,
   }) {
     return TextField(
       controller: controller,
-      decoration: InputDecoration(labelText: labelText),
+      decoration: InputDecoration(
+      labelText: labelText,
+      border: const OutlineInputBorder(),
+      prefixIcon: Icon(icon),
+      ),
       keyboardType: keyboardType,
     );
   }
@@ -104,7 +109,7 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
         'description': description,
         'quantity': quantity,
         'uniqueNumber': uniqueNumber,
-        'qrCode': '',
+        'qrCode': 'qrCode',
         'createdAt': FieldValue.serverTimestamp(),
       });
 
@@ -347,6 +352,7 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text("Register Product"),
+       // leading: Icon(Icons.menu),
         actions: [
           IconButton(
             icon: Icon(
@@ -362,27 +368,43 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
           padding: const EdgeInsets.all(16.0),
           child: SingleChildScrollView(
             child: Column(
+              spacing: 10,
               children: [
                   _buildTextField(
-                      decoration: const InputDecoration(border: OutlineInputBorder()),
+                      decoration: const InputDecoration(border: OutlineInputBorder(),
+                      enabledBorder: OutlineInputBorder(),
+                      ),
                       controller: _nameController,
-                      labelText: "Product Name"),
+                      labelText: "Product Name",
+                      keyboardType: TextInputType.text,
+                      icon: Icons.app_registration_outlined,
+                      ),
                   _buildTextField(
-                    decoration: const InputDecoration(border: OutlineInputBorder()),
+                    decoration: const InputDecoration(border: OutlineInputBorder(),
+                    enabledBorder: OutlineInputBorder(),
+                    ),
                     controller: _priceController,
                     labelText: "Price",
-                    keyboardType: TextInputType.number,
+                    keyboardType: TextInputType.number, 
+                    icon: Icons.attach_money,
                   ),
                   _buildTextField(
                       decoration: const InputDecoration(
-                      border: OutlineInputBorder(),),
+                      border: OutlineInputBorder(),
+                      enabledBorder: OutlineInputBorder(),
+                      ),
                       controller: _descriptionController,
-                      labelText: "Description"),
+                      labelText: "Description",
+                      icon: Icons.description,
+                      keyboardType: TextInputType.text),
                   _buildTextField(
-                    decoration: const InputDecoration(border: OutlineInputBorder()),
+                    decoration: const InputDecoration(border: OutlineInputBorder(),
+                    enabledBorder: OutlineInputBorder(),
+                    ),
                     controller: _quantityController,
                     labelText: "Quantity",
-                    keyboardType: TextInputType.number,
+                    keyboardType: TextInputType.number, 
+                    icon: Icons.production_quantity_limits,
                   ),
                   const SizedBox(height: 16.0),
                   ElevatedButton(
@@ -395,9 +417,12 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
                   ),
                   const SizedBox(height: 24.0),
                   _buildTextField(
-                    decoration: const InputDecoration(border: OutlineInputBorder()),
+                    decoration: const InputDecoration(border: OutlineInputBorder(),
+                    enabledBorder: OutlineInputBorder(),
+                    ),
                     controller: _uniqueCodeController,
-                    labelText: "Enter Unique Code to Add to Cart",
+                    labelText: "Enter Unique Code to Add to Cart", 
+                    icon: Icons.numbers_outlined,
                   ),
                   const SizedBox(height: 20),
                   ElevatedButton(

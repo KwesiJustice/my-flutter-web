@@ -50,7 +50,7 @@ dependencies:
   sqflite: ^2.3.0
   shared_preferences: ^2.2.2
   path: ^1.9.0
-  share_plus: ^10.1.4
+  share_plus: ^11.0.0
   screenshot: ^3.0.0
   barcode: ^2.2.8
   flutter_paypal_checkout: ^1.0.1
@@ -61,7 +61,7 @@ dependencies:
   webview_flutter_wkwebview: ^3.17.0
   google_fonts: ^4.0.4
   device_preview: ^1.2.0
-  http: ^0.13.6
+  http: ^0.13.5
   mobile_scanner: ^6.0.6
   flutter_inappwebview: ^5.8.0
   qr_code_scanner: ^1.0.1

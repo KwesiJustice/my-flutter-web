@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pos/features/app/splash_screen/splash_screen.dart';
 import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
 import 'package:pos/models/inventory_model.dart';
@@ -21,11 +22,7 @@ import 'package:provider/provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Ensure WebView is properly initialized for Android
-  // if (Platform.isAndroid) {
-  //   WebView.platform = SurfaceAndroidWebView();
-  // }
+  await dotenv.load(fileName: "assets/.env");
 
   const firebaseConfig = FirebaseOptions(
     apiKey: "AIzaSyDOwVUb1jCn53TNxZIuf3x_bvWeE3IjeW4",
@@ -36,11 +33,9 @@ Future<void> main() async {
   );
 
   try {
-    if (kIsWeb) {
-      await Firebase.initializeApp(options: firebaseConfig);
-    } else {
-      await Firebase.initializeApp();
-    }
+    await Firebase.initializeApp(
+      options: kIsWeb ? firebaseConfig : null,
+    );
   } catch (e) {
     if (kDebugMode) {
       print('Error initializing Firebase: $e');
@@ -53,29 +48,29 @@ Future<void> main() async {
     return;
   }
 
-  // Load environment variables
-  await dotenv.load(fileName: "assets/.env");
-
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => Inventory()),
-        //    ChangeNotifierProvider<PaymentModel>(create: (_) => PaymentModel()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => ReceiptModel()),
-        ChangeNotifierProvider(
-          create: (context) => ThemeProvider(),
-        )
       ],
-      child: DevicePreview(
-        builder: (context) => MyApp(),
-      ),
+      child: kReleaseMode
+          ? const MyApp()
+          : DevicePreview(builder: (context) => const MyApp()),
     ),
   );
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
@@ -88,6 +83,7 @@ class MyApp extends StatelessWidget {
         useMaterial3: true,
         brightness: Brightness.dark,
         colorScheme: ColorScheme.fromSeed(
+          primary: const Color.fromARGB(168, 154, 74, 132),
           seedColor: Colors.purple,
           brightness: Brightness.dark,
         ),
@@ -109,11 +105,13 @@ class MyApp extends StatelessWidget {
       themeMode: themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
 
       title: 'POS',
-      initialRoute: '/login',
+      initialRoute: '/splash',
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
-            seedColor: Colors.purple, brightness: Brightness.light),
+            seedColor: Colors.purple, brightness: Brightness.light,
+            primary: const Color.fromARGB(168, 222, 83, 224),
+            ),
         textTheme: TextTheme(
           displayLarge: TextStyle(
             fontSize: 50,
@@ -130,6 +128,7 @@ class MyApp extends StatelessWidget {
         ),
       ),
       getPages: [
+        GetPage(name: '/splash' ,page: () => const SplashScreen ()),
         GetPage(name: '/login', page: () => const LoginPage()),
         GetPage(name: '/signUp', page: () => const SignUpPage()),
         GetPage(name: '/home', page: () => const ProductRegistrationScreen()),
