@@ -6,6 +6,8 @@ import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
 import 'package:pos/features/user_auth/presentation/widgets/form_container_widget.dart';
 import 'package:pos/global/toast.dart';
 
+/// LoginPage provides a user interface for user authentication.
+/// It includes email/password login, password visibility toggle, error handling, and navigation to sign up/forgot password.
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -17,7 +19,6 @@ class _LoginPageState extends State<LoginPage> {
   bool _isSigning = false;
   bool _isPasswordVisible = false;
   final FirebaseAuthService _auth = FirebaseAuthService();
-
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
@@ -30,12 +31,13 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    double height = MediaQuery.of(context).size.height;
-
+    final double height = MediaQuery.of(context).size.height;
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: const Text("Login"),
+        centerTitle: true,
+        elevation: 0,
       ),
       body: SafeArea(
         child: Center(
@@ -44,11 +46,15 @@ class _LoginPageState extends State<LoginPage> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Image.asset(
-                  'images/root.png',
-                  height: height / 3,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
+                // App logo or illustration
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.asset(
+                    'images/root.png',
+                    height: height / 3,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
                 ),
                 const SizedBox(height: 20),
                 const Text(
@@ -56,11 +62,13 @@ class _LoginPageState extends State<LoginPage> {
                   style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 30),
+                // Email input
                 FormContainerWidget(
                   icon: Icons.person,
-                  decoration:
-                      const InputDecoration(border: OutlineInputBorder(),
-                      ),
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    labelText: "Email",
+                  ),
                   controller: _emailController,
                   hintText: "Email",
                   textInputType: TextInputType.emailAddress,
@@ -69,10 +77,13 @@ class _LoginPageState extends State<LoginPage> {
                   obscureText: false,
                 ),
                 const SizedBox(height: 10),
+                // Password input
                 FormContainerWidget(
                   icon: Icons.lock,
-                  decoration:
-                      const InputDecoration(border: OutlineInputBorder()),
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    labelText: "Password",
+                  ),
                   controller: _passwordController,
                   hintText: "Password",
                   textInputType: TextInputType.text,
@@ -92,33 +103,42 @@ class _LoginPageState extends State<LoginPage> {
                   obscureText: !_isPasswordVisible,
                 ),
                 const SizedBox(height: 10),
+                // Forgot password link
                 const ForgotPassword(),
                 const SizedBox(height: 30),
-                GestureDetector(
-                  onTap: _isSigning ? null : _signIn,
-                  child: Container(
-                    width: double.infinity,
-                    height: 45,
-                    decoration: BoxDecoration(
-                      color: _isSigning ? Colors.grey : Colors.blue,
-                      borderRadius: BorderRadius.circular(10),
+                // Login button
+                SizedBox(
+                  width: double.infinity,
+                  height: 45,
+                  child: ElevatedButton(
+                    onPressed: _isSigning ? null : _signIn,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blue,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
-                    child: Center(
-                      child: _isSigning
-                          ? const CircularProgressIndicator(
+                    child: _isSigning
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
                               color: Colors.white,
-                            )
-                          : const Text(
-                              "Login",
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
+                              strokeWidth: 2.5,
                             ),
-                    ),
+                          )
+                        : const Text(
+                            "Login",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
                   ),
                 ),
                 const SizedBox(height: 20),
+                // Sign up navigation
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -151,26 +171,25 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
+  /// Handles the sign-in process, including validation, error handling, and navigation.
   Future<void> _signIn() async {
     setState(() {
-      _isSigning = true;  // Set loading state to true when the user initiates login
+      _isSigning = true;
     });
 
-    String email = _emailController.text.trim();
-    String password = _passwordController.text.trim();
+    final String email = _emailController.text.trim();
+    final String password = _passwordController.text.trim();
 
     if (email.isEmpty || password.isEmpty) {
       showToast(message: "Please fill in all fields");
       setState(() {
-        _isSigning = false;  // Reset loading state if fields are empty
+        _isSigning = false;
       });
       return;
     }
 
     try {
-      // Attempt to sign in using the Firebase service
       User? user = await _auth.signInWithEmailAndPassword(email, password);
-
       if (user != null) {
         showToast(message: "User successfully signed in");
         if (mounted) {
@@ -180,19 +199,17 @@ class _LoginPageState extends State<LoginPage> {
         showToast(message: "Invalid credentials, please try again.");
       }
     } on FirebaseAuthException catch (e) {
-      // Handle Firebase authentication errors and display custom messages
       showToast(message: _getErrorMessage(e.code));
     } catch (e) {
-      // Handle any other errors (e.g., network issues)
       showToast(message: "An unexpected error occurred: $e");
     } finally {
       setState(() {
-        _isSigning = false;  // Always reset loading state after the sign-in process
+        _isSigning = false;
       });
     }
   }
 
-  // Function to return custom error messages based on the FirebaseAuthException error code
+  /// Returns custom error messages based on the FirebaseAuthException error code.
   String _getErrorMessage(String errorCode) {
     switch (errorCode) {
       case "invalid-email":

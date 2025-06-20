@@ -9,7 +9,6 @@ import 'package:pos/features/app/splash_screen/splash_screen.dart';
 import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
 import 'package:pos/models/inventory_model.dart';
-//import 'package:pos/models/payment_model.dart';
 import 'package:pos/models/receipt_model.dart';
 import 'package:pos/provider/cart_provider.dart';
 import 'package:pos/screens/cart_screen.dart';
@@ -20,6 +19,7 @@ import 'package:pos/screens/register_product.dart';
 import 'package:pos/theme/theme_provider.dart';
 import 'package:provider/provider.dart';
 
+/// Entry point of the application. Initializes Firebase and environment variables, then runs the app.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: "assets/.env");
@@ -33,9 +33,12 @@ Future<void> main() async {
   );
 
   try {
-    await Firebase.initializeApp(
-      options: kIsWeb ? firebaseConfig : null,
-    );
+    // Properly handle Firebase initialization for both web and mobile
+    if (kIsWeb) {
+      await Firebase.initializeApp(options: firebaseConfig);
+    } else {
+      await Firebase.initializeApp();
+    }
   } catch (e) {
     if (kDebugMode) {
       print('Error initializing Firebase: $e');
@@ -63,6 +66,7 @@ Future<void> main() async {
   );
 }
 
+/// The root widget of the application, sets up theming and navigation.
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
@@ -88,7 +92,7 @@ class _MyAppState extends State<MyApp> {
           brightness: Brightness.dark,
         ),
         textTheme: TextTheme(
-          displayLarge: TextStyle(
+          displayLarge: const TextStyle(
             fontSize: 50,
             fontWeight: FontWeight.bold,
           ),
@@ -103,17 +107,17 @@ class _MyAppState extends State<MyApp> {
         ),
       ),
       themeMode: themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
-
       title: 'POS',
       initialRoute: '/splash',
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
-            seedColor: Colors.purple, brightness: Brightness.light,
-            primary: const Color.fromARGB(168, 222, 83, 224),
-            ),
+          seedColor: Colors.purple,
+          brightness: Brightness.light,
+          primary: const Color.fromARGB(168, 222, 83, 224),
+        ),
         textTheme: TextTheme(
-          displayLarge: TextStyle(
+          displayLarge: const TextStyle(
             fontSize: 50,
             fontWeight: FontWeight.bold,
           ),
@@ -128,7 +132,7 @@ class _MyAppState extends State<MyApp> {
         ),
       ),
       getPages: [
-        GetPage(name: '/splash' ,page: () => const SplashScreen ()),
+        GetPage(name: '/splash', page: () => const SplashScreen()),
         GetPage(name: '/login', page: () => const LoginPage()),
         GetPage(name: '/signUp', page: () => const SignUpPage()),
         GetPage(name: '/home', page: () => const ProductRegistrationScreen()),
@@ -154,10 +158,10 @@ class _MyAppState extends State<MyApp> {
   }
 }
 
+/// A simple screen to display when an unknown route is accessed.
 class UnknownRouteScreen extends StatelessWidget {
   const UnknownRouteScreen({super.key});
 
-  @override
   @override
   Widget build(BuildContext context) {
     return Scaffold(

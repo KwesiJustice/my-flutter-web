@@ -1,12 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 
 class InventoryItem {
+  /// Unique string code for the item (for QR, Firestore, etc.)
+  final String uniqueCode;
   final int id;
   final String name;
   final double price;
   int quantity;
 
-  InventoryItem({required this.id, required this.name, required this.price, required this.quantity});
+  /// Generates a new InventoryItem with a unique code if not provided.
+  InventoryItem({
+    required this.id,
+    required this.name,
+    required this.price,
+    required this.quantity,
+    String? uniqueCode,
+  }) : uniqueCode = uniqueCode ?? const Uuid().v4();
 
   @override
   bool operator ==(Object other) =>
@@ -16,21 +26,24 @@ class InventoryItem {
           id == other.id &&
           name == other.name &&
           price == other.price &&
-          quantity == other.quantity;
+          quantity == other.quantity &&
+          uniqueCode == other.uniqueCode;
 
   @override
   int get hashCode =>
       id.hashCode ^
       name.hashCode ^
       price.hashCode ^
-      quantity.hashCode;
+      quantity.hashCode ^
+      uniqueCode.hashCode;
 
-  InventoryItem copyWith({int? quantity}) {
+  InventoryItem copyWith({int? quantity, String? uniqueCode}) {
     return InventoryItem(
       id: id,
       name: name,
       price: price,
       quantity: quantity ?? this.quantity,
+      uniqueCode: uniqueCode ?? this.uniqueCode,
     );
   }
 

@@ -1,7 +1,12 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:provider/provider.dart';
+import 'package:pos/provider/cart_provider.dart';
+import 'package:pos/models/inventory_model.dart';
+import 'package:pos/models/cart_model.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
+/// QRScannerScreen allows batch scanning of multiple QR codes in succession.
 class QRScannerScreen extends StatefulWidget {
   const QRScannerScreen({super.key});
 
@@ -9,52 +14,96 @@ class QRScannerScreen extends StatefulWidget {
   QRScannerScreenState createState() => QRScannerScreenState();
 }
 
-final MobileScannerController controller = MobileScannerController(
-  // Required options for the scanner
-  detectionSpeed: DetectionSpeed.noDuplicates,
-  facing: CameraFacing.back,
-  torchEnabled: false,
-  formats: [BarcodeFormat.qrCode],
-  autoStart: true,
-);
-
-StreamSubscription<Object?>? subscription;
-
 class QRScannerScreenState extends State<QRScannerScreen> {
-  String _scannedCode = "No QR Code Scanned";
-  bool _isScanning = false;
-  String _scanMessage = "Scan a QR Code to continue";
+  final MobileScannerController controller = MobileScannerController(
+    detectionSpeed: DetectionSpeed.noDuplicates,
+    facing: CameraFacing.back,
+    torchEnabled: false,
+    formats: [BarcodeFormat.qrCode],
+    autoStart: true,
+  );
 
-  // Method to handle barcode detection
+  final Set<String> _scannedCodes = {};
+  String _scanMessage = "Scan QR Codes (Batch Mode)";
+
+  /// Handles detection of QR codes and adds them to the batch list.
   void _onDetect(BarcodeCapture capture) async {
-    final barcode = capture.barcodes.first;
-    if (barcode.rawValue != null) {
-      setState(() {
-        _scannedCode = barcode.rawValue!;
-        _scanMessage = "QR Code Detected";
-        _isScanning = true;
-      });
-
-      // Stop the camera after detecting the first code
-      await controller.stop();
-      await Future.delayed(const Duration(milliseconds: 500));
-
-      // Navigate back with the scanned QR code
-      if (mounted && _scannedCode.isNotEmpty) {
-        Navigator.of(context).pop(_scannedCode);
+    for (final barcode in capture.barcodes) {
+      final value = barcode.rawValue;
+      if (value != null && !_scannedCodes.contains(value)) {
+        setState(() {
+          _scannedCodes.add(value);
+          _scanMessage = "${_scannedCodes.length} QR Code(s) Scanned";
+        });
+        // Try to find the item in Firestore by uniqueCode and add to cart
+        await _addToCartByUniqueCode(value);
       }
-    } else {
-      setState(() {
-        _scanMessage = "Failed to scan QR Code";
-      });
     }
+  }
+
+  /// Looks up an inventory item by uniqueCode and adds it to the cart if found.
+  Future<void> _addToCartByUniqueCode(String uniqueCode) async {
+    final cartProvider = Provider.of<CartProvider>(context, listen: false);
+    final query = await FirebaseFirestore.instance
+        .collection('inventory')
+        .where('uniqueCode', isEqualTo: uniqueCode)
+        .limit(1)
+        .get();
+    if (query.docs.isNotEmpty) {
+      final data = query.docs.first.data();
+      final item = InventoryItem(
+        id: data['id'],
+        name: data['name'],
+        price: (data['price'] as num).toDouble(),
+        quantity: 1, // Default to 1 for cart
+        uniqueCode: data['uniqueCode'],
+      );
+      cartProvider.addProductToCart(CartModel(
+        id: item.uniqueCode,
+        name: item.name,
+        price: item.price,
+        quantity: 1,
+      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Added ${item.name} to cart.')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Item not found in inventory.')),
+      );
+    }
+  }
+
+  /// Completes the batch scan and navigates to the cart screen.
+  void _finishBatchScan() {
+    Navigator.of(context).pushReplacementNamed('/cart');
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_scannedCodes.isNotEmpty) {
+      // Automatically navigate to cart when at least one code is scanned
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _finishBatchScan();
+      });
+    }
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('QR Code Scanner'),
+        title: const Text('QR Code Batch Scanner'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.check),
+            tooltip: 'Finish Batch Scan',
+            onPressed: _scannedCodes.isNotEmpty ? _finishBatchScan : null,
+          ),
+        ],
       ),
       body: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -74,16 +123,16 @@ class QRScannerScreenState extends State<QRScannerScreen> {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 10),
-          Text(
-            _scannedCode,
-            style: const TextStyle(fontSize: 16, color: Colors.grey),
-            textAlign: TextAlign.center,
-          ),
-          if (_isScanning)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20.0),
-              child: CircularProgressIndicator(),
+          Expanded(
+            child: ListView(
+              children: _scannedCodes
+                  .map((code) => ListTile(
+                        leading: const Icon(Icons.qr_code),
+                        title: Text(code),
+                      ))
+                  .toList(),
             ),
+          ),
         ],
       ),
     );

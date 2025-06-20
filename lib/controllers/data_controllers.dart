@@ -7,7 +7,7 @@ class InventoryController extends GetxController {
   final service = DataServices();
   final _loading = false.obs;
 
-  get loading => _loading.value;
+  bool get loading => _loading.value;
 
   @override
   void onInit() {
@@ -15,7 +15,7 @@ class InventoryController extends GetxController {
     _loadData();
   }
 
-  get newlist => list.where((e) => e["status"] == true).toList();
+  List get newlist => list.where((e) => e["status"] == true).toList();
 
   // Async method for loading data, with improved error handling and state updates
   Future<void> _loadData() async {

@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -16,6 +17,11 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
+import 'package:gallery_saver/gallery_saver.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+// Only import dart:html on web
+// ignore: avoid_web_libraries_in_flutter
+import 'dart:html' as html;
 
 class ProductRegistrationScreen extends StatefulWidget {
   const ProductRegistrationScreen({super.key});
@@ -233,6 +239,9 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
           _cartItems.indexWhere((item) => item['id'] == scannedCode);
 
       setState(() {
+        if (!_scannedQRCodes.contains(scannedCode)) {
+          _scannedQRCodes.add(scannedCode);
+        }
         if (existingIndex != -1) {
           _cartItems[existingIndex]['quantity']++;
         } else {
@@ -262,18 +271,19 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
 
   // Method to capture screenshot of QR code
   Future<void> _captureQRCodeScreenshot() async {
-    if (_generatedQRCode != null) {
-      final directory = await getApplicationDocumentsDirectory();
-
-      try {
-        final imagePath = path.join(directory.path, '${_generatedQRCode!}.png');
-        final imageFilePath = await screenshotController.captureAndSave(
-          directory.path,
-          fileName: '${_generatedQRCode!}.png',
+    if (_generatedQRCode == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("No QR Code generated to save.")),
         );
-
-        if (imageFilePath == null) {
-          // saving failed
+      }
+      return;
+    }
+    try {
+      if (kIsWeb) {
+        // Web: capture and trigger download
+        final imageBytes = await screenshotController.capture();
+        if (imageBytes == null) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text("Failed to capture QR Code image.")),
@@ -281,22 +291,68 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
           }
           return;
         }
-
-        setState(() {
-          _scannedQRCodes.add(imageFilePath);
-        });
-
+        final blob = html.Blob([imageBytes]);
+        final url = html.Url.createObjectUrlFromBlob(blob);
+        final anchor = html.AnchorElement(href: url)
+          ..setAttribute('download', '${_generatedQRCode!}.png')
+          ..click();
+        html.Url.revokeObjectUrl(url);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text("QR Code saved at $imagePath")),
+            const SnackBar(content: Text("QR Code downloaded.")),
           );
+        }
+        setState(() {
+          _scannedQRCodes.add(_generatedQRCode!);
+        });
+        return;
+      }
+      // ...existing code for mobile/desktop...
+      final directory = await getApplicationDocumentsDirectory();
+      final imageFilePath = await screenshotController.captureAndSave(
+        directory.path,
+        fileName: '${_generatedQRCode!}.png',
+      );
+      if (imageFilePath == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Failed to capture QR Code image.")),
+          );
+        }
+        return;
+      }
+      // Try saving to gallery
+      try {
+        final saved = await GallerySaver.saveImage(imageFilePath);
+        if (saved == true) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text("QR Code saved to gallery and at $imageFilePath.")),
+            );
+          }
+        } else {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text("QR Code saved at $imageFilePath but not in gallery.")),
+            );
+          }
         }
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text("Failed to save QR Code: $e")),
+            SnackBar(content: Text("Saved to app storage but failed to save to gallery: $e")),
           );
         }
+      }
+      setState(() {
+        _scannedQRCodes.add(_generatedQRCode!);
+      });
+    } catch (e, stack) {
+      debugPrint('Error saving QR: $e\n$stack');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Failed to save QR Code: $e")),
+        );
       }
     }
   }

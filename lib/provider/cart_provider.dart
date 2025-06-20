@@ -28,5 +28,5 @@ class CartProvider with ChangeNotifier {
     return total;
   }
 
-  get cart => null;
+  Null get cart => null;
 }

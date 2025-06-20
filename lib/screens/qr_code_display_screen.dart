@@ -1,6 +1,5 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 class QRCodeDisplayScreen extends StatelessWidget {
   final List<String> scannedQRCodes;
@@ -21,31 +20,20 @@ class QRCodeDisplayScreen extends StatelessWidget {
           : ListView.builder(
               itemCount: scannedQRCodes.length,
               itemBuilder: (context, index) {
-                final imagePath = scannedQRCodes[index];
+                final code = scannedQRCodes[index];
                 return Padding(
                   padding: const EdgeInsets.all(8.0),
                   child: Column(
                     children: [
                       Text("QR Code ${index + 1}"),
                       SizedBox(height: 10),
-                      FutureBuilder<File>(
-                        future: Future.delayed(Duration(seconds: 1), () => File(imagePath)),
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState == ConnectionState.waiting) {
-                            return Center(child: CircularProgressIndicator());
-                          } else if (snapshot.hasError) {
-                            return Center(child: Text('Error loading image'));
-                          } else if (snapshot.hasData) {
-                            return Image.file(
-                              snapshot.data!,
-                              width: 200, // Adjust size as needed
-                              height: 200,
-                            );
-                          } else {
-                            return Center(child: Text('No image available'));
-                          }
-                        },
+                      QrImageView(
+                        data: code,
+                        version: QrVersions.auto,
+                        size: 200.0,
                       ),
+                      SizedBox(height: 10),
+                      Text(code, style: TextStyle(fontSize: 12, color: Colors.grey)),
                     ],
                   ),
                 );

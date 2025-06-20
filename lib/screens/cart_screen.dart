@@ -183,28 +183,40 @@ void _clearCart() {
 
   Future<void> _processPayment(String paymentMethod) async {
     try {
-      await FirebaseFirestore.instance.collection('transactions').add({
-        'paymentMethod': paymentMethod,
-        'totalAmount': _totalAmount,
-        'amountReceived': amountReceived ?? 0.0,
-        'balance': balance ?? 0.0,
-        'items': _cartItems
-            .map((item) => {
-                  'name': item['name'],
-                  'quantity': item['quantity'],
-                  'price': item['price'],
-                })
-            .toList(),
-        'timestamp': FieldValue.serverTimestamp(),
-      });
-
-      for (var item in _cartItems) {
-        final productRef =
-            FirebaseFirestore.instance.collection('products').doc(item['id']);
-        await productRef.update({
-          'quantity': FieldValue.increment(-item['quantity']),
+      // Use a Firestore transaction to update inventory quantities atomically
+      await FirebaseFirestore.instance.runTransaction((transaction) async {
+        // Store the transaction record
+        final transactionRef = FirebaseFirestore.instance.collection('transactions').doc();
+        transaction.set(transactionRef, {
+          'paymentMethod': paymentMethod,
+          'totalAmount': _totalAmount,
+          'amountReceived': amountReceived ?? 0.0,
+          'balance': balance ?? 0.0,
+          'items': _cartItems
+              .map((item) => {
+                    'name': item['name'],
+                    'quantity': item['quantity'],
+                    'price': item['price'],
+                  })
+              .toList(),
+          'timestamp': FieldValue.serverTimestamp(),
         });
-      }
+
+        // Update inventory for each item
+        for (var item in _cartItems) {
+          final productRef = FirebaseFirestore.instance.collection('products').doc(item['id']);
+          final productSnapshot = await transaction.get(productRef);
+          if (!productSnapshot.exists) {
+            throw Exception('Product not found: ${item['name']}');
+          }
+          final currentQty = productSnapshot['quantity'] as int;
+          final newQty = currentQty - (item['quantity'] as int);
+          if (newQty < 0) {
+            throw Exception('Insufficient stock for ${item['name']}');
+          }
+          transaction.update(productRef, {'quantity': newQty});
+        }
+      });
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -213,11 +225,11 @@ void _clearCart() {
         Navigator.pop(context);
       }
     } catch (e) {
-  if (mounted){
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Failed to process payment: $e")),
-      );
-    }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Failed to process payment: $e")),
+        );
+      }
     }
   }
 
