@@ -349,8 +349,10 @@ void searchItems() {
                   final item = _cartItems[index];
                   return ListTile(
                     title: Text(item['name']),
-                    subtitle:
-                        Text("Price: \$${item['price']} x ${item['quantity']}"),
+                    subtitle: Text(
+                      "Price: \$${item['price']}  |  Qty: ${item['quantity']}\nDescription: ${item['description'] ?? ''}",
+                      style: const TextStyle(height: 1.4),
+                    ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -359,8 +361,7 @@ void searchItems() {
                           icon: const Icon(Icons.remove, color: Colors.red),
                           onPressed: () => _updateItemQuantity(item, -1),
                         ),
-                        Text(item['quantity'].toString(),
-                            style: const TextStyle(fontSize: 16)),
+                        Text(item['quantity'].toString(), style: const TextStyle(fontSize: 16)),
                         IconButton(
                           tooltip: "Increase Quantity",
                           icon: const Icon(Icons.add, color: Colors.green),

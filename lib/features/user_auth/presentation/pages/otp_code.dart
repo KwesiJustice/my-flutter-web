@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:pos/screens/register_product.dart';
+import 'package:pos/screens/register_product_temp.dart';
 
 class OTPScreen extends StatefulWidget {
   final String verificationId;

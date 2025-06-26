@@ -4,7 +4,7 @@ import 'package:uuid/uuid.dart';
 class InventoryItem {
   /// Unique string code for the item (for QR, Firestore, etc.)
   final String uniqueCode;
-  final int id;
+  final String id;
   final String name;
   final double price;
   int quantity;

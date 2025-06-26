@@ -87,7 +87,7 @@ class InventoryScreenState extends State<InventoryScreen> {
                           throw Exception('Price must be greater than zero');
                         }
                         InventoryItem item = InventoryItem(
-                          id: inventory.items.length + 1, // Ensure unique ID
+                          id: (inventory.items.length + 1).toString(), // Ensure unique String ID
                           name: _nameController.text.trim(),
                           quantity: quantity,
                           price: price,
@@ -234,4 +234,4 @@ class DecimalTextInputFormatter extends TextInputFormatter {
       selection: newValue.selection,
     );
   }
-} 
+}

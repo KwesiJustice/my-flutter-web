@@ -15,7 +15,7 @@ import 'package:pos/screens/cart_screen.dart';
 import 'package:pos/screens/paypal_payment_screen.dart';
 import 'package:pos/screens/qr_code_display_screen.dart';
 import 'package:pos/screens/qr_scanner.dart';
-import 'package:pos/screens/register_product.dart';
+import 'package:pos/screens/register_product_temp.dart';
 import 'package:pos/theme/theme_provider.dart';
 import 'package:provider/provider.dart';
 
