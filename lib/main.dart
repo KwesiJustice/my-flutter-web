@@ -1,4 +1,3 @@
-import 'package:device_preview/device_preview.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -18,11 +17,15 @@ import 'package:pos/screens/qr_scanner.dart';
 import 'package:pos/screens/register_product_temp.dart';
 import 'package:pos/theme/theme_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Entry point of the application. Initializes Firebase and environment variables, then runs the app.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: "assets/.env");
+
+  // Update streak on app start
+  final streak = await updateAndGetStreak();
 
   const firebaseConfig = FirebaseOptions(
     apiKey: "AIzaSyDOwVUb1jCn53TNxZIuf3x_bvWeE3IjeW4",
@@ -58,10 +61,11 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => Inventory()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => ReceiptModel()),
+        Provider<int>.value(value: streak), // Provide streak value
       ],
       child: kReleaseMode
           ? const MyApp()
-          : DevicePreview(builder: (context) => const MyApp()),
+          : const MyApp(),
     ),
   );
 }
@@ -80,9 +84,6 @@ class _MyAppState extends State<MyApp> {
     final themeProvider = Provider.of<ThemeProvider>(context);
     return GetMaterialApp(
       debugShowCheckedModeBanner: false,
-      useInheritedMediaQuery: true,
-      locale: DevicePreview.locale(context),
-      builder: DevicePreview.appBuilder,
       darkTheme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
@@ -169,4 +170,29 @@ class UnknownRouteScreen extends StatelessWidget {
       body: const Center(child: Text("404: Route Not Found")),
     );
   }
+}
+
+/// Updates and retrieves the daily login streak from SharedPreferences.
+Future<int> updateAndGetStreak() async {
+  final prefs = await SharedPreferences.getInstance();
+  final lastLogin = prefs.getString('lastLoginDate');
+  final today = DateTime.now();
+  final todayStr = "${today.year}-${today.month}-${today.day}";
+  int streak = prefs.getInt('loginStreak') ?? 0;
+
+  if (lastLogin == null) {
+    streak = 1;
+  } else {
+    final lastDate = DateTime.parse(lastLogin);
+    final diff = today.difference(lastDate).inDays;
+    if (diff == 1) {
+      streak += 1;
+    } else if (diff > 1) {
+      streak = 1;
+    }
+    // If diff == 0, do nothing (already logged in today)
+  }
+  await prefs.setString('lastLoginDate', todayStr);
+  await prefs.setInt('loginStreak', streak);
+  return streak;
 }

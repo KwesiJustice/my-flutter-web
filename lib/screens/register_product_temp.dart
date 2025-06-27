@@ -47,7 +47,6 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
   final List<Map<String, dynamic>> _cartItems = [];
   bool _isProcessing = false;
   bool _showConfetti = false;
-  final int _streakCount = 1; // Example: should be loaded from persistent storage
   int _productsRegistered = 0;
   List<Map<String, dynamic>> _recentProducts = [];
 
@@ -493,8 +492,6 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                         ),
                       ),
-                    const SizedBox(height: 8),
-                    StreakWidget(streakCount: _streakCount),
                     const SizedBox(height: 8),
                     if (_productsRegistered == 1)
                       BadgeWidget(label: 'First Product!', icon: Icons.emoji_events),
