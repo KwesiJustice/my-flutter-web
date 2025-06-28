@@ -1,9 +1,9 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:pos/features/app/splash_screen/splash_screen.dart';
 import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
@@ -15,25 +15,32 @@ import 'package:pos/screens/paypal_payment_screen.dart';
 import 'package:pos/screens/qr_code_display_screen.dart';
 import 'package:pos/screens/qr_scanner.dart';
 import 'package:pos/screens/register_product_temp.dart';
+import 'package:pos/theme/app_theme.dart';
 import 'package:pos/theme/theme_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pos/global/app_routes.dart';
 
 /// Entry point of the application. Initializes Firebase and environment variables, then runs the app.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: "assets/.env");
 
-  // Update streak on app start
-  final streak = await updateAndGetStreak();
-
-  const firebaseConfig = FirebaseOptions(
-    apiKey: "AIzaSyDOwVUb1jCn53TNxZIuf3x_bvWeE3IjeW4",
-    appId: "1:124639401275:web:df618d2e17c2f6d3cbd31e",
-    messagingSenderId: "124639401275",
-    projectId: "gojo-109b8",
-    authDomain: "gojo-109b8.firebaseapp.com",
+  final firebaseConfig = FirebaseOptions(
+    apiKey: dotenv.env['FIREBASE_API_KEY'] ?? '',
+    appId: dotenv.env['FIREBASE_APP_ID'] ?? '',
+    messagingSenderId: dotenv.env['FIREBASE_MESSAGING_SENDER_ID'] ?? '',
+    projectId: dotenv.env['FIREBASE_PROJECT_ID'] ?? '',
+    authDomain: dotenv.env['FIREBASE_AUTH_DOMAIN'] ?? '',
   );
+
+  // Debug: Print Firebase config to console
+  if (kDebugMode) {
+    print('FIREBASE_API_KEY: \\${dotenv.env['FIREBASE_API_KEY']}');
+    print('FIREBASE_APP_ID: \\${dotenv.env['FIREBASE_APP_ID']}');
+    print('FIREBASE_MESSAGING_SENDER_ID: \\${dotenv.env['FIREBASE_MESSAGING_SENDER_ID']}');
+    print('FIREBASE_PROJECT_ID: \\${dotenv.env['FIREBASE_PROJECT_ID']}');
+    print('FIREBASE_AUTH_DOMAIN: \\${dotenv.env['FIREBASE_AUTH_DOMAIN']}');
+  }
 
   try {
     // Properly handle Firebase initialization for both web and mobile
@@ -42,15 +49,15 @@ Future<void> main() async {
     } else {
       await Firebase.initializeApp();
     }
-  } catch (e) {
+    // Enable Crashlytics collection
+    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterError;
+  } catch (e, stack) {
     if (kDebugMode) {
       print('Error initializing Firebase: $e');
     }
-    runApp(MaterialApp(
-      home: Scaffold(
-        body: Center(child: Text('Error initializing Firebase: $e')),
-      ),
-    ));
+    // Log error to Crashlytics
+    await FirebaseCrashlytics.instance.recordError(e, stack, reason: 'Firebase init failed');
+    runApp(const FirebaseErrorApp());
     return;
   }
 
@@ -61,13 +68,26 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => Inventory()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => ReceiptModel()),
-        Provider<int>.value(value: streak), // Provide streak value
       ],
       child: kReleaseMode
           ? const MyApp()
           : const MyApp(),
     ),
   );
+}
+
+/// Dedicated error widget for Firebase initialization errors.
+class FirebaseErrorApp extends StatelessWidget {
+  const FirebaseErrorApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      home: Scaffold(
+        body: Center(child: Text('Error initializing Firebase. Please try again later.')),
+      ),
+    );
+  }
 }
 
 /// The root widget of the application, sets up theming and navigation.
@@ -84,75 +104,32 @@ class _MyAppState extends State<MyApp> {
     final themeProvider = Provider.of<ThemeProvider>(context);
     return GetMaterialApp(
       debugShowCheckedModeBanner: false,
-      darkTheme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        colorScheme: ColorScheme.fromSeed(
-          primary: const Color.fromARGB(168, 154, 74, 132),
-          seedColor: Colors.purple,
-          brightness: Brightness.dark,
-        ),
-        textTheme: TextTheme(
-          displayLarge: const TextStyle(
-            fontSize: 50,
-            fontWeight: FontWeight.bold,
-          ),
-          titleLarge: GoogleFonts.oswald(
-            textStyle: Theme.of(context).textTheme.displayLarge?.copyWith(inherit: true),
-            fontSize: 48,
-            fontWeight: FontWeight.w700,
-            fontStyle: FontStyle.italic,
-          ),
-          bodyMedium: GoogleFonts.merriweather(),
-          displaySmall: GoogleFonts.pacifico(),
-        ),
-      ),
+      darkTheme: AppTheme.darkTheme(context),
       themeMode: themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
       title: 'POS',
-      initialRoute: '/splash',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.purple,
-          brightness: Brightness.light,
-          primary: const Color.fromARGB(168, 222, 83, 224),
-        ),
-        textTheme: TextTheme(
-          displayLarge: const TextStyle(
-            fontSize: 50,
-            fontWeight: FontWeight.bold,
-          ),
-          titleLarge: GoogleFonts.oswald(
-            textStyle: Theme.of(context).textTheme.displayLarge,
-            fontSize: 48,
-            fontWeight: FontWeight.w700,
-            fontStyle: FontStyle.italic,
-          ),
-          bodyMedium: GoogleFonts.merriweather(),
-          displaySmall: GoogleFonts.pacifico(),
-        ),
-      ),
+      initialRoute: AppRoutes.splash,
+      theme: AppTheme.lightTheme(context),
       getPages: [
-        GetPage(name: '/splash', page: () => const SplashScreen()),
-        GetPage(name: '/login', page: () => const LoginPage()),
-        GetPage(name: '/signUp', page: () => const SignUpPage()),
-        GetPage(name: '/home', page: () => const ProductRegistrationScreen()),
-        GetPage(name: '/scan_product', page: () => QRScannerScreen()),
+        GetPage(name: AppRoutes.splash, page: () => const SplashScreen()),
+        GetPage(name: AppRoutes.login, page: () => const LoginPage()),
+        GetPage(name: AppRoutes.signUp, page: () => const SignUpPage()),
+        GetPage(name: AppRoutes.home, page: () => const ProductRegistrationScreen()),
+        GetPage(name: AppRoutes.scanProduct, page: () => QRScannerScreen()),
         GetPage(
-          name: '/cart',
+          name: AppRoutes.cart,
           page: () => CartScreen(cart: [], cartItems: []),
         ),
         GetPage(
-          name: '/payment',
+          name: AppRoutes.payment,
           page: () => const PaypalPaymentScreen(paymentUrl: ''),
         ),
         GetPage(
-          name: '/qrDisplay',
+          name: AppRoutes.qrDisplay,
           page: () => const QRCodeDisplayScreen(scannedQRCodes: []),
         ),
       ],
       unknownRoute: GetPage(
-        name: '/notfound',
+        name: AppRoutes.notFound,
         page: () => const UnknownRouteScreen(),
       ),
     );
@@ -170,29 +147,4 @@ class UnknownRouteScreen extends StatelessWidget {
       body: const Center(child: Text("404: Route Not Found")),
     );
   }
-}
-
-/// Updates and retrieves the daily login streak from SharedPreferences.
-Future<int> updateAndGetStreak() async {
-  final prefs = await SharedPreferences.getInstance();
-  final lastLogin = prefs.getString('lastLoginDate');
-  final today = DateTime.now();
-  final todayStr = "${today.year}-${today.month}-${today.day}";
-  int streak = prefs.getInt('loginStreak') ?? 0;
-
-  if (lastLogin == null) {
-    streak = 1;
-  } else {
-    final lastDate = DateTime.parse(lastLogin);
-    final diff = today.difference(lastDate).inDays;
-    if (diff == 1) {
-      streak += 1;
-    } else if (diff > 1) {
-      streak = 1;
-    }
-    // If diff == 0, do nothing (already logged in today)
-  }
-  await prefs.setString('lastLoginDate', todayStr);
-  await prefs.setInt('loginStreak', streak);
-  return streak;
 }

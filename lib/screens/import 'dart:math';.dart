@@ -22,10 +22,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 // ignore: avoid_web_libraries_in_flutter
 import 'dart:html' as html;
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:pos/widgets/confetti_widget.dart';
-import 'package:pos/widgets/badge_widget.dart';
-import 'package:pos/widgets/recent_activity_widget.dart';
-import 'package:pos/widgets/streak_widget.dart';
+// import 'package:pos/widgets/confetti_widget.dart';
+// import 'package:pos/widgets/streak_widget.dart';
 
 class ProductRegistrationScreen extends StatefulWidget {
   const ProductRegistrationScreen({super.key});
@@ -46,9 +44,6 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
   final List<String> _scannedQRCodes = [];
   final List<Map<String, dynamic>> _cartItems = [];
   bool _isProcessing = false;
-  bool _showConfetti = false;
-  final int _streakCount = 1; // Example: should be loaded from persistent storage
-  int _productsRegistered = 0;
   List<Map<String, dynamic>> _recentProducts = [];
 
   // Utility method to build text fields
@@ -135,17 +130,11 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
         _priceController.clear();
         _descriptionController.clear();
         _quantityController.clear();
-        _showConfetti = true;
-        _productsRegistered++;
         _recentProducts.insert(0, {
           'id': productRef.id,
           'name': name,
         });
         if (_recentProducts.length > 3) _recentProducts = _recentProducts.sublist(0, 3);
-      });
-
-      Future.delayed(const Duration(seconds: 2), () {
-        if (mounted) setState(() => _showConfetti = false);
       });
 
       if (mounted) {
@@ -489,15 +478,6 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                         ),
                       ),
-                    const SizedBox(height: 8),
-                    StreakWidget(streakCount: _streakCount),
-                    const SizedBox(height: 8),
-                    if (_productsRegistered == 1)
-                      BadgeWidget(label: 'First Product!', icon: Icons.emoji_events),
-                    if (_productsRegistered == 10)
-                      BadgeWidget(label: '10 Products Registered!', icon: Icons.star),
-                    const SizedBox(height: 8),
-                    RecentActivityWidget(recentItems: _recentProducts),
                     const SizedBox(height: 8),
                     _buildTextField(
                       decoration: const InputDecoration(border: OutlineInputBorder(),

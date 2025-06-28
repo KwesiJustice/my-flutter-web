@@ -1,7 +1,7 @@
- /*
+/*
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:pos/models/bill.dart';
+// import 'package:pos/models/bill.dart';
 import 'package:pos/models/payment_status.dart';
 
 class PaymentService {

@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "124639401275",
+    "project_id": "gojo-109b8",
+    "storage_bucket": "gojo-109b8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:124639401275:android:ac5e50db88dd7581cbd31e",
+        "android_client_info": {
+          "package_name": "com.lord.pos"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "124639401275-i56ec4q2uk0c8qu4e1keasi74njbrrqe.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC3XU2uTxcvMyVhltn44yZUQnx5H3h5KcM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "124639401275-i56ec4q2uk0c8qu4e1keasi74njbrrqe.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "124639401275-tvvu286ps69svm3rfhhsp1qtkg8kn2sb.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.lord.pos"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

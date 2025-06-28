@@ -5,9 +5,10 @@ class InventoryItem {
   /// Unique string code for the item (for QR, Firestore, etc.)
   final String uniqueCode;
   final String id;
-  final String name;
-  final double price;
+  String name;
+  double price;
   int quantity;
+  String? description;
 
   /// Generates a new InventoryItem with a unique code if not provided.
   InventoryItem({
@@ -15,6 +16,7 @@ class InventoryItem {
     required this.name,
     required this.price,
     required this.quantity,
+    this.description,
     String? uniqueCode,
   }) : uniqueCode = uniqueCode ?? const Uuid().v4();
 
@@ -37,12 +39,19 @@ class InventoryItem {
       quantity.hashCode ^
       uniqueCode.hashCode;
 
-  InventoryItem copyWith({int? quantity, String? uniqueCode}) {
+  InventoryItem copyWith({
+    int? quantity,
+    String? uniqueCode,
+    String? name,
+    double? price,
+    String? description,
+  }) {
     return InventoryItem(
       id: id,
-      name: name,
-      price: price,
+      name: name ?? this.name,
+      price: price ?? this.price,
       quantity: quantity ?? this.quantity,
+      description: description ?? this.description,
       uniqueCode: uniqueCode ?? this.uniqueCode,
     );
   }
@@ -78,9 +87,9 @@ class Inventory with ChangeNotifier {
   }
 
   void updateItem(InventoryItem item) {
-    int index = _items.indexOf(item);
+    int index = _items.indexWhere((i) => i.id == item.id);
     if (index != -1) {
-      _items[index] = item.copyWith();
+      _items[index] = item;
       notifyListeners();
     }
   }

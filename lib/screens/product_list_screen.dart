@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:pos/screens/cart_screen.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 class ProductListScreen extends StatefulWidget {
   const ProductListScreen({super.key});
@@ -11,6 +13,9 @@ class ProductListScreen extends StatefulWidget {
 
 class ProductListScreenState extends State<ProductListScreen> {
   final List<Map<String, dynamic>> _cart = []; // List to hold cart items
+  String _search = '';
+  bool _sortAsc = true;
+  String _sortBy = 'name';
 
   // Fetch products from Firestore
   Future<List<Map<String, dynamic>>> _fetchProducts() async {
@@ -130,6 +135,42 @@ class ProductListScreenState extends State<ProductListScreen> {
     );
   }
 
+  // Delete a product
+  Future<void> _deleteProduct(Map<String, dynamic> product) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Product'),
+        content: Text('Are you sure you want to delete ${product['name']}?'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel')),
+          ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (confirm == true) {
+      await FirebaseFirestore.instance.collection('products').doc(product['id']).delete();
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Deleted ${product['name']}')),
+      );
+    }
+  }
+
+  // Export products as CSV
+  Future<void> _exportProducts(List<Map<String, dynamic>> products) async {
+    final rows = [
+      ['Name', 'Price', 'Quantity'],
+      ...products.map((p) => [p['name'], p['price'], p['quantity']])
+    ];
+    final csv = rows.map((row) => row.join(',')).join('\n');
+    await Share.share(csv, subject: 'Product List');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -148,6 +189,14 @@ class ProductListScreenState extends State<ProductListScreen> {
                           cart: [],
                         )),
               );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.download),
+            tooltip: 'Export as CSV',
+            onPressed: () async {
+              final products = await _fetchProducts();
+              _exportProducts(products);
             },
           ),
         ],
@@ -183,30 +232,92 @@ class ProductListScreenState extends State<ProductListScreen> {
           }
 
           // Proceed with displaying products if data is available
-          final products = snapshot.data!;
+          var products = snapshot.data!;
+          // Filter
+          products = products.where((p) => p['name'].toLowerCase().contains(_search.toLowerCase())).toList();
+          // Sort
+          products.sort((a, b) {
+            if (_sortBy == 'price') {
+              return _sortAsc ? (a['price'] as num).compareTo(b['price'] as num) : (b['price'] as num).compareTo(a['price'] as num);
+            } else {
+              return _sortAsc ? a['name'].compareTo(b['name']) : b['name'].compareTo(a['name']);
+            }
+          });
 
-          return ListView.builder(
-            itemCount: products.length,
-            itemBuilder: (context, index) {
-              final product = products[index];
-              return ListTile(
-                title: Text(product['name']),
-                subtitle: Text('Price: \$${product['price']}'),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.edit),
-                      onPressed: () => _editProduct(product), // Edit button
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.add_shopping_cart),
-                      onPressed: () => _addToCart(product), // Add to cart
-                    ),
-                  ],
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: TextField(
+                  decoration: const InputDecoration(
+                    labelText: 'Search by name',
+                    prefixIcon: Icon(Icons.search),
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (v) => setState(() => _search = v),
                 ),
-              );
-            },
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton.icon(
+                    icon: Icon(_sortBy == 'name' ? (_sortAsc ? Icons.arrow_upward : Icons.arrow_downward) : Icons.sort_by_alpha),
+                    label: const Text('Sort by Name'),
+                    onPressed: () => setState(() {
+                      if (_sortBy == 'name') _sortAsc = !_sortAsc;
+                      _sortBy = 'name';
+                    }),
+                  ),
+                  TextButton.icon(
+                    icon: Icon(_sortBy == 'price' ? (_sortAsc ? Icons.arrow_upward : Icons.arrow_downward) : Icons.attach_money),
+                    label: const Text('Sort by Price'),
+                    onPressed: () => setState(() {
+                      if (_sortBy == 'price') _sortAsc = !_sortAsc;
+                      _sortBy = 'price';
+                    }),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: products.length,
+                  itemBuilder: (context, index) {
+                    final product = products[index];
+                    return ListTile(
+                      title: Text(product['name']),
+                      subtitle: Text('Price: \$${product['price']}'),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.edit),
+                            onPressed: () => _editProduct(product), // Edit button
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.add_shopping_cart),
+                            onPressed: () => _addToCart(product), // Add to cart
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete),
+                            onPressed: () => _deleteProduct(product),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.copy),
+                            tooltip: 'Copy ID',
+                            onPressed: () {
+                              Clipboard.setData(ClipboardData(text: product['id']));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Product ID copied to clipboard')),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
           );
         },
       ),

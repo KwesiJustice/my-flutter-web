@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:pos/features/user_auth/firebase_auth_implementation/firebase_auth_services.dart';
 import 'package:pos/features/user_auth/presentation/pages/forget_password.dart';
 import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
@@ -21,6 +22,8 @@ class _LoginPageState extends State<LoginPage> {
   final FirebaseAuthService _auth = FirebaseAuthService();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  String? _emailError;
+  String? _passwordError;
 
   @override
   void initState() {
@@ -43,6 +46,15 @@ class _LoginPageState extends State<LoginPage> {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  bool _validateEmail(String email) {
+    final emailRegex = RegExp(r"^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}");
+    return emailRegex.hasMatch(email);
+  }
+
+  bool _validatePassword(String password) {
+    return password.length >= 6;
   }
 
   @override
@@ -81,9 +93,10 @@ class _LoginPageState extends State<LoginPage> {
                 // Email input
                 FormContainerWidget(
                   icon: Icons.person,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    border: const OutlineInputBorder(),
                     labelText: "Email",
+                    errorText: _emailError,
                   ),
                   controller: _emailController,
                   hintText: "Email",
@@ -96,9 +109,10 @@ class _LoginPageState extends State<LoginPage> {
                 // Password input
                 FormContainerWidget(
                   icon: Icons.lock,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    border: const OutlineInputBorder(),
                     labelText: "Password",
+                    errorText: _passwordError,
                   ),
                   controller: _passwordController,
                   hintText: "Password",
@@ -154,6 +168,30 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 20),
+                // Social sign-in button
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    icon: Image.asset(
+                      'assets/images/google_logo.png',
+                      height: 24,
+                      width: 24,
+                    ),
+                    label: const Text(
+                      'Sign in with Google',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    ),
+                    onPressed: _isSigning ? null : _signInWithGoogle,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      side: const BorderSide(color: Colors.blue),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
                 // Sign up navigation
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -191,13 +229,29 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _signIn() async {
     setState(() {
       _isSigning = true;
+      _emailError = null;
+      _passwordError = null;
     });
 
     final String email = _emailController.text.trim();
     final String password = _passwordController.text.trim();
 
-    if (email.isEmpty || password.isEmpty) {
-      showToast(message: "Please fill in all fields");
+    bool valid = true;
+    if (email.isEmpty) {
+      setState(() => _emailError = "Please enter your email");
+      valid = false;
+    } else if (!_validateEmail(email)) {
+      setState(() => _emailError = "Please enter a valid email address");
+      valid = false;
+    }
+    if (password.isEmpty) {
+      setState(() => _passwordError = "Please enter your password");
+      valid = false;
+    } else if (!_validatePassword(password)) {
+      setState(() => _passwordError = "Password must be at least 6 characters");
+      valid = false;
+    }
+    if (!valid) {
       setState(() {
         _isSigning = false;
       });
@@ -218,6 +272,43 @@ class _LoginPageState extends State<LoginPage> {
       showToast(message: _getErrorMessage(e.code));
     } catch (e) {
       showToast(message: "An unexpected error occurred: $e");
+    } finally {
+      setState(() {
+        _isSigning = false;
+      });
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    setState(() {
+      _isSigning = true;
+      _emailError = null;
+      _passwordError = null;
+    });
+    try {
+      final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
+      if (googleUser == null) {
+        setState(() => _isSigning = false);
+        return; // User cancelled
+      }
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+      final UserCredential userCredential = await FirebaseAuth.instance.signInWithCredential(credential);
+      if (userCredential.user != null) {
+        showToast(message: "Signed in with Google");
+        if (mounted) {
+          Navigator.pushNamed(context, "/home");
+        }
+      } else {
+        showToast(message: "Google sign-in failed. Please try again.");
+      }
+    } on FirebaseAuthException catch (e) {
+      showToast(message: _getErrorMessage(e.code));
+    } catch (e) {
+      showToast(message: "Google sign-in error: $e");
     } finally {
       setState(() {
         _isSigning = false;

@@ -68,6 +68,7 @@ dependencies:
   flutter_local_notifications: ^18.0.1
   gallery_saver: ^2.3.2
   confetti: ^0.7.0
+  firebase_crashlytics: ^4.3.7
 
 
 

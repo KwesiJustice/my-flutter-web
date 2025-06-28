@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/phone_auth.dart';
 import 'package:pos/features/user_auth/presentation/widgets/form_container_widget.dart';
@@ -97,6 +98,30 @@ class _SignUpPageState extends State<SignUpPage> {
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold),
                               ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  // Google sign-in button
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      icon: Image.asset(
+                        'assets/images/WhatsApp Image 2025-06-27 at 21.32.17 Medium.png',
+                        height: 24,
+                        width: 24,
+                      ),
+                      label: const Text(
+                        'Sign up with Google',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                      onPressed: isSigningUp ? null : _signUpWithGoogle,
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        side: const BorderSide(color: Colors.blue),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                   ),
@@ -219,5 +244,50 @@ class _SignUpPageState extends State<SignUpPage> {
     setState(() {
       isSigningUp = false;
     });
+  }
+
+  Future<void> _signUpWithGoogle() async {
+    setState(() {
+      isSigningUp = true;
+    });
+    try {
+      final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
+      if (googleUser == null) {
+        setState(() => isSigningUp = false);
+        return; // User cancelled
+      }
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+      final UserCredential userCredential = await FirebaseAuth.instance.signInWithCredential(credential);
+      final User? user = userCredential.user;
+      if (user != null) {
+        // Check if user exists in Firestore
+        final userDoc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+        if (!userDoc.exists) {
+          await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+            'username': user.displayName ?? '',
+            'email': user.email,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+        }
+        if (mounted) {
+          showToast(message: "Signed up with Google");
+          Navigator.pushReplacementNamed(context, "/home");
+        }
+      } else {
+        showToast(message: "Google sign-in failed. Please try again.");
+      }
+    } on FirebaseAuthException catch (e) {
+      showToast(message: "Google sign-in error: ${e.message}");
+    } catch (e) {
+      showToast(message: "Google sign-in error: $e");
+    } finally {
+      setState(() {
+        isSigningUp = false;
+      });
+    }
   }
 }

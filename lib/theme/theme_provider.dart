@@ -1,29 +1,62 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class ThemeProvider extends ChangeNotifier {
-  bool _isDarkMode = false;
+enum AppThemeMode { system, light, dark }
 
-  bool get isDarkMode => _isDarkMode;
+class ThemeProvider extends ChangeNotifier {
+  AppThemeMode _themeMode = AppThemeMode.system;
+  bool get isDarkMode {
+    if (_themeMode == AppThemeMode.system) {
+      final brightness = WidgetsBinding.instance.platformDispatcher.platformBrightness;
+      return brightness == Brightness.dark;
+    }
+    return _themeMode == AppThemeMode.dark;
+  }
+  AppThemeMode get themeMode => _themeMode;
 
   ThemeProvider() {
-    _loadTheme(); // Load saved theme on startup
+    _loadTheme();
+  }
+
+  void setThemeMode(AppThemeMode mode) {
+    if (_themeMode == mode) return;
+    _themeMode = mode;
+    _saveTheme();
+    notifyListeners();
   }
 
   void toggleTheme() {
-    _isDarkMode = !_isDarkMode;
+    if (_themeMode == AppThemeMode.system) {
+      final brightness = WidgetsBinding.instance.platformDispatcher.platformBrightness;
+      _themeMode = brightness == Brightness.dark ? AppThemeMode.light : AppThemeMode.dark;
+    } else if (_themeMode == AppThemeMode.dark) {
+      _themeMode = AppThemeMode.light;
+    } else {
+      _themeMode = AppThemeMode.dark;
+    }
     _saveTheme();
     notifyListeners();
   }
 
   Future<void> _loadTheme() async {
-    final prefs = await SharedPreferences.getInstance();
-    _isDarkMode = prefs.getBool('isDarkMode') ?? false;
-    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final modeIndex = prefs.getInt('themeMode') ?? 0;
+      _themeMode = AppThemeMode.values[modeIndex];
+      notifyListeners();
+    } catch (e) {
+      // Fallback to system if error
+      _themeMode = AppThemeMode.system;
+      notifyListeners();
+    }
   }
 
   Future<void> _saveTheme() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('isDarkMode', _isDarkMode);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('themeMode', _themeMode.index);
+    } catch (e) {
+      // Handle error if needed
+    }
   }
 }
