@@ -9,6 +9,7 @@ class AuthService {
   final Logger _logger = Logger(); // Create a logger instance
 
   // Sign in with email and password
+  // NOTE: Always show user feedback in the UI after calling this method.
   Future<UserCredential?> signInWithEmailAndPassword(
       String email, String password) async {
     try {
@@ -21,6 +22,7 @@ class AuthService {
   }
 
   // Sign up with email and password
+  // NOTE: Always show user feedback in the UI after calling this method.
   Future<UserCredential?> signUpWithEmailAndPassword(
       String email, String password) async {
     try {
@@ -33,6 +35,7 @@ class AuthService {
   }
 
   // Sign in with Google (If enabled)
+  // NOTE: Always show user feedback in the UI after calling this method.
   Future<UserCredential?> signInWithGoogle() async {
     try {
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
@@ -50,6 +53,7 @@ class AuthService {
   }
 
   // Sign out
+  // NOTE: Always show user feedback in the UI after calling this method.
   Future<void> signOut() async {
     try {
       await _auth.signOut();

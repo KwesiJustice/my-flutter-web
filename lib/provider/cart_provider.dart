@@ -19,6 +19,12 @@ class CartProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  // Clear the cart
+  void clearCart() {
+    _cartItems.clear();
+    notifyListeners();
+  }
+
   // Calculate total price of the cart
   double get totalPrice {
     double total = 0.0;

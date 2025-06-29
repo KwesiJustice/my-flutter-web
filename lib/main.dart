@@ -25,13 +25,21 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: "assets/.env");
 
-  final firebaseConfig = FirebaseOptions(
-    apiKey: dotenv.env['FIREBASE_API_KEY'] ?? '',
-    appId: dotenv.env['FIREBASE_APP_ID'] ?? '',
-    messagingSenderId: dotenv.env['FIREBASE_MESSAGING_SENDER_ID'] ?? '',
-    projectId: dotenv.env['FIREBASE_PROJECT_ID'] ?? '',
-    authDomain: dotenv.env['FIREBASE_AUTH_DOMAIN'] ?? '',
-  );
+  final firebaseConfig = kIsWeb
+      ? FirebaseOptions(
+          apiKey: 'AIzaSyDOwVUb1jCn53TNxZIuf3x_bvWeE3IjeW4',
+          appId: '1:124639401275:web:df618d2e17c2f6d3cbd31e',
+          messagingSenderId: '124639401275',
+          projectId: 'gojo-109b8',
+          authDomain: 'gojo-109b8.firebaseapp.com',
+        )
+      : FirebaseOptions(
+          apiKey: dotenv.env['FIREBASE_API_KEY'] ?? '',
+          appId: dotenv.env['FIREBASE_APP_ID'] ?? '',
+          messagingSenderId: dotenv.env['FIREBASE_MESSAGING_SENDER_ID'] ?? '',
+          projectId: dotenv.env['FIREBASE_PROJECT_ID'] ?? '',
+          authDomain: dotenv.env['FIREBASE_AUTH_DOMAIN'] ?? '',
+        );
 
   // Debug: Print Firebase config to console
   if (kDebugMode) {
@@ -119,7 +127,7 @@ class _MyAppState extends State<MyApp> {
         GetPage(name: AppRoutes.scanProduct, page: () => QRScannerScreen()),
         GetPage(
           name: AppRoutes.cart,
-          page: () => CartScreen(cart: [], cartItems: []),
+          page: () => const CartScreen(),
         ),
         GetPage(
           name: AppRoutes.payment,

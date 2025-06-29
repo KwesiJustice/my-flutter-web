@@ -42,6 +42,7 @@ class PayPalService {
           .firstWhere((link) => link['rel'] == 'approve')['href'];
       return approvalUrl;
     } else {
+      // NOTE: Always show user feedback in the UI after calling this method.
       throw Exception("Failed to create PayPal order: ${response.body}");
     }
   }

@@ -637,10 +637,7 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                            builder: (context) => CartScreen(
-                                  cartItems: _cartItems,
-                                  cart: [],
-                                )),
+                            builder: (context) => CartScreen()),
                       );
                     },
                     child: const Text("Go to Cart"),

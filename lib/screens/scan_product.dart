@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:qr_code_scanner/qr_code_scanner.dart';
 import 'package:flutter/services.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:provider/provider.dart';
+import 'package:pos/provider/cart_provider.dart';
+import 'package:pos/models/cart_model.dart';
 
 class QRScannerScreen extends StatefulWidget {
   const QRScannerScreen({super.key});
@@ -18,6 +22,8 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
   bool isLoading = true;
   String? errorMessage;
   final List<String> scanHistory = [];
+  TextEditingController _idSearchController = TextEditingController();
+  bool _isSearchingById = false;
 
   @override
   void dispose() {
@@ -35,6 +41,42 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
           scanHistory.insert(0, scanData.code!);
         });
         HapticFeedback.mediumImpact();
+        // Fetch product and add to global cart
+        try {
+          final querySnapshot = await FirebaseFirestore.instance
+              .collection('products')
+              .where('uniqueNumber', isEqualTo: scanData.code)
+              .limit(1)
+              .get();
+          if (querySnapshot.docs.isNotEmpty) {
+            final productData = querySnapshot.docs.first.data();
+            final productId = querySnapshot.docs.first.id;
+            final cartProvider = Provider.of<CartProvider>(context, listen: false);
+            cartProvider.addProductToCart(CartModel(
+              id: productId,
+              name: productData['name'],
+              price: (productData['price'] as num).toDouble(),
+              quantity: 1,
+            ));
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Product "${productData['name']}" added to cart from QR scan.')),
+              );
+            }
+          } else {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('No product found for this QR code.')),
+              );
+            }
+          }
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Error scanning QR: $e')),
+            );
+          }
+        }
         await controller.pauseCamera();
         await Future.delayed(const Duration(milliseconds: 400));
         if (mounted && Navigator.of(context).canPop()) {
@@ -66,6 +108,38 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
 
   Future<void> _resumeCamera() async {
     await controller?.resumeCamera();
+  }
+
+  Future<void> _searchById() async {
+    final id = _idSearchController.text.trim();
+    if (id.isEmpty) return;
+    setState(() { _isSearchingById = true; });
+    try {
+      final doc = await FirebaseFirestore.instance.collection('products').doc(id).get();
+      if (doc.exists) {
+        final productData = doc.data()!;
+        final cartProvider = Provider.of<CartProvider>(context, listen: false);
+        cartProvider.addProductToCart(CartModel(
+          id: doc.id,
+          name: productData['name'],
+          price: (productData['price'] as num).toDouble(),
+          quantity: 1,
+        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Added \'${productData['name']}\' to cart')),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Product not found for this ID')),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error searching by ID: $e')),
+      );
+    } finally {
+      setState(() { _isSearchingById = false; });
+    }
   }
 
   @override
@@ -166,6 +240,30 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                       ),
                     ],
                   ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _idSearchController,
+                    decoration: const InputDecoration(
+                      labelText: 'Search by Product ID',
+                      border: OutlineInputBorder(),
+                    ),
+                    onSubmitted: (_) => _searchById(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: _isSearchingById ? null : _searchById,
+                  child: _isSearchingById
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Text('Search'),
                 ),
               ],
             ),

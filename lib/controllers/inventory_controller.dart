@@ -33,6 +33,7 @@ class InventoryController extends GetxController {
   }
 
   /// Adds a new inventory item to Firestore, including its unique code.
+  /// NOTE: Always show user feedback in the UI after calling this method.
   Future<void> addItem(InventoryItem item) async {
     await FirebaseFirestore.instance.collection('inventory').add({
       'id': item.id,
@@ -45,6 +46,7 @@ class InventoryController extends GetxController {
   }
 
   /// Updates an existing inventory item in Firestore.
+  /// NOTE: Always show user feedback in the UI after calling this method.
   Future<void> updateItem(String docId, InventoryItem item) async {
     await FirebaseFirestore.instance.collection('inventory').doc(docId).update({
       'id': item.id,
@@ -57,6 +59,7 @@ class InventoryController extends GetxController {
   }
 
   /// Deletes an inventory item from Firestore.
+  /// NOTE: Always show user feedback in the UI after calling this method.
   Future<void> deleteItem(String docId) async {
     await FirebaseFirestore.instance.collection('inventory').doc(docId).delete();
     fetchItems();

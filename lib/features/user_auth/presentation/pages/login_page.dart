@@ -78,7 +78,7 @@ class _LoginPageState extends State<LoginPage> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(16),
                   child: Image.asset(
-                    'images/root.png',
+                    'assets/images/root.png',
                     height: height / 3,
                     width: double.infinity,
                     fit: BoxFit.cover,

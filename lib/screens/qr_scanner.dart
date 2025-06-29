@@ -41,32 +41,55 @@ class QRScannerScreenState extends State<QRScannerScreen> {
           _scanMessage = "${_scannedCodes.length} QR Code(s) Scanned";
         });
         // Try to find the item in Firestore by uniqueCode and add to cart
-        await _addToCartByUniqueCode(value);
+        await _addToCartByUniqueCodeOrId(value);
       }
     }
   }
 
-  /// Looks up an inventory item by uniqueCode and adds it to the cart if found.
-  Future<void> _addToCartByUniqueCode(String uniqueCode) async {
+  /// Looks up an inventory item by uniqueCode or by document ID and adds it to the cart if found.
+  Future<void> _addToCartByUniqueCodeOrId(String code) async {
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
-    final query = await FirebaseFirestore.instance
+    // Try by uniqueCode first
+    var query = await FirebaseFirestore.instance
         .collection('inventory')
-        .where('uniqueCode', isEqualTo: uniqueCode)
+        .where('uniqueCode', isEqualTo: code)
         .limit(1)
         .get();
-    debugPrint('Scanned QR: $uniqueCode, Query found: ${query.docs.length}');
-    if (query.docs.isNotEmpty) {
+    if (query.docs.isEmpty) {
+      // Try by document ID
+      final doc = await FirebaseFirestore.instance.collection('inventory').doc(code).get();
+      if (doc.exists) {
+        final data = doc.data()!;
+        final item = InventoryItem(
+          id: doc.id,
+          name: data['name'],
+          price: (data['price'] as num).toDouble(),
+          quantity: 1,
+          uniqueCode: data['uniqueCode'],
+        );
+        cartProvider.addProductToCart(CartModel(
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          quantity: 1,
+        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Added ${item.name} to cart.')),
+        );
+        return;
+      }
+    } else {
       final doc = query.docs.first;
       final data = doc.data();
       final item = InventoryItem(
-        id: doc.id, // Use Firestore document ID
+        id: doc.id,
         name: data['name'],
         price: (data['price'] as num).toDouble(),
-        quantity: 1, // Default to 1 for cart
+        quantity: 1,
         uniqueCode: data['uniqueCode'],
       );
       cartProvider.addProductToCart(CartModel(
-        id: item.id, // Use Firestore document ID for cart
+        id: item.id,
         name: item.name,
         price: item.price,
         quantity: 1,
@@ -74,12 +97,11 @@ class QRScannerScreenState extends State<QRScannerScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Added ${item.name} to cart.')),
       );
-    } else {
-      debugPrint('No inventory found for QR: $uniqueCode');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Item not found in inventory.')),
-      );
+      return;
     }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Item not found in inventory.')),
+    );
   }
 
   /// Completes the batch scan and navigates to the cart screen.
@@ -118,7 +140,7 @@ class QRScannerScreenState extends State<QRScannerScreen> {
         _scannedCodes.add(value);
         _scanMessage = "${_scannedCodes.length} QR Code(s) Scanned";
       });
-      await _addToCartByUniqueCode(value);
+      await _addToCartByUniqueCodeOrId(value);
       _manualEntryController.clear();
     }
   }

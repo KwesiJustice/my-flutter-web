@@ -3,6 +3,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:pos/screens/cart_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:provider/provider.dart';
+import 'package:pos/provider/cart_provider.dart';
+import 'package:pos/models/cart_model.dart';
 
 class ProductListScreen extends StatefulWidget {
   const ProductListScreen({super.key});
@@ -12,47 +15,58 @@ class ProductListScreen extends StatefulWidget {
 }
 
 class ProductListScreenState extends State<ProductListScreen> {
-  final List<Map<String, dynamic>> _cart = []; // List to hold cart items
+  // Removed local _cart, use CartProvider instead
+  List<Map<String, dynamic>> _allProducts = [];
   String _search = '';
   bool _sortAsc = true;
   String _sortBy = 'name';
+  bool _isLoading = true;
+  String? _error;
 
-  // Fetch products from Firestore
-  Future<List<Map<String, dynamic>>> _fetchProducts() async {
-    final snapshot =
-        await FirebaseFirestore.instance.collection('products').get();
-    return snapshot.docs.map((doc) {
-      return {
-        'id': doc.id,
-        'name': doc['name'],
-        'price': doc['price'],
-        'quantity': doc['quantity'],
-      };
-    }).toList();
+  @override
+  void initState() {
+    super.initState();
+    _fetchProducts();
   }
 
-  // Add a product to the cart
-  void _addToCart(Map<String, dynamic> product) {
-    setState(() {
-      // Check if the product is already in the cart
-      bool isProductInCart = _cart.any((item) => item['id'] == product['id']);
-      if (isProductInCart) {
-        // If product is already in the cart, just update the quantity
-        for (var item in _cart) {
-          if (item['id'] == product['id']) {
-            item['quantity'] += 1;
-          }
-        }
-      } else {
-        // If product is not in the cart, add it
-        _cart.add({
-          'id': product['id'],
-          'name': product['name'],
-          'price': product['price'],
-          'quantity': 1, // Default quantity
-        });
+  Future<void> _fetchProducts({String? search}) async {
+    setState(() { _isLoading = true; _error = null; });
+    try {
+      Query query = FirebaseFirestore.instance.collection('products');
+      if (search != null && search.isNotEmpty) {
+        query = query
+          .orderBy('name')
+          .startAt([search])
+          .endAt([search + '\uf8ff']);
       }
-    });
+      final snapshot = await query.get();
+      setState(() {
+        _allProducts = snapshot.docs.map((doc) => {
+          'id': doc.id,
+          'name': doc['name'],
+          'price': doc['price'],
+          'quantity': doc['quantity'],
+        }).toList();
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() { _error = e.toString(); _isLoading = false; });
+    }
+  }
+
+  // Add a product to the cart using CartProvider
+  void _addToCart(Map<String, dynamic> product) {
+    Provider.of<CartProvider>(context, listen: false).addProductToCart(
+      CartModel(
+        id: product['id'],
+        name: product['name'],
+        price: (product['price'] as num).toDouble(),
+        quantity: 1,
+      ),
+    );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Added \'${product['name']}\' to cart')),
+    );
   }
 
   // Edit a product's details
@@ -173,6 +187,18 @@ class ProductListScreenState extends State<ProductListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Only filter _allProducts, do not reload from Firestore on every keystroke
+    final products = _allProducts
+        .where((p) => p['name'].toLowerCase().contains(_search.toLowerCase()))
+        .toList();
+    products.sort((a, b) {
+      if (_sortBy == 'price') {
+        return _sortAsc ? (a['price'] as num).compareTo(b['price'] as num) : (b['price'] as num).compareTo(a['price'] as num);
+      } else {
+        return _sortAsc ? a['name'].compareTo(b['name']) : b['name'].compareTo(a['name']);
+      }
+    });
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Products'),
@@ -180,14 +206,10 @@ class ProductListScreenState extends State<ProductListScreen> {
           IconButton(
             icon: const Icon(Icons.shopping_cart),
             onPressed: () {
-              // Navigate to CartScreen when shopping cart icon is tapped
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                    builder: (context) => CartScreen(
-                          cartItems: _cart,
-                          cart: [],
-                        )),
+                    builder: (context) => const CartScreen()),
               );
             },
           ),
@@ -195,132 +217,114 @@ class ProductListScreenState extends State<ProductListScreen> {
             icon: const Icon(Icons.download),
             tooltip: 'Export as CSV',
             onPressed: () async {
-              final products = await _fetchProducts();
-              _exportProducts(products);
+              _exportProducts(_allProducts);
             },
           ),
         ],
       ),
-      body: FutureBuilder<List<Map<String, dynamic>>>(
-        future: _fetchProducts(),
-        builder: (context, snapshot) {
-          // Show a loading indicator while fetching products
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          // Show error message if the fetch fails
-          if (snapshot.hasError) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.error, color: Colors.red),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Failed to load products. Please try again.',
-                    style: TextStyle(color: Colors.red),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          // Show message if no data is found
-          if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text('No products available'));
-          }
-
-          // Proceed with displaying products if data is available
-          var products = snapshot.data!;
-          // Filter
-          products = products.where((p) => p['name'].toLowerCase().contains(_search.toLowerCase())).toList();
-          // Sort
-          products.sort((a, b) {
-            if (_sortBy == 'price') {
-              return _sortAsc ? (a['price'] as num).compareTo(b['price'] as num) : (b['price'] as num).compareTo(a['price'] as num);
-            } else {
-              return _sortAsc ? a['name'].compareTo(b['name']) : b['name'].compareTo(a['name']);
-            }
-          });
-
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: TextField(
-                  decoration: const InputDecoration(
-                    labelText: 'Search by name',
-                    prefixIcon: Icon(Icons.search),
-                    border: OutlineInputBorder(),
-                  ),
-                  onChanged: (v) => setState(() => _search = v),
-                ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton.icon(
-                    icon: Icon(_sortBy == 'name' ? (_sortAsc ? Icons.arrow_upward : Icons.arrow_downward) : Icons.sort_by_alpha),
-                    label: const Text('Sort by Name'),
-                    onPressed: () => setState(() {
-                      if (_sortBy == 'name') _sortAsc = !_sortAsc;
-                      _sortBy = 'name';
-                    }),
-                  ),
-                  TextButton.icon(
-                    icon: Icon(_sortBy == 'price' ? (_sortAsc ? Icons.arrow_upward : Icons.arrow_downward) : Icons.attach_money),
-                    label: const Text('Sort by Price'),
-                    onPressed: () => setState(() {
-                      if (_sortBy == 'price') _sortAsc = !_sortAsc;
-                      _sortBy = 'price';
-                    }),
-                  ),
-                ],
-              ),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: products.length,
-                  itemBuilder: (context, index) {
-                    final product = products[index];
-                    return ListTile(
-                      title: Text(product['name']),
-                      subtitle: Text('Price: \$${product['price']}'),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit),
-                            onPressed: () => _editProduct(product), // Edit button
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.add_shopping_cart),
-                            onPressed: () => _addToCart(product), // Add to cart
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.delete),
-                            onPressed: () => _deleteProduct(product),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.copy),
-                            tooltip: 'Copy ID',
-                            onPressed: () {
-                              Clipboard.setData(ClipboardData(text: product['id']));
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Product ID copied to clipboard')),
-                              );
-                            },
-                          ),
-                        ],
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.error, color: Colors.red),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Failed to load products. Please try again.',
+                        style: TextStyle(color: Colors.red),
                       ),
-                    );
-                  },
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8.0),
+                          child: Text(_error!, style: const TextStyle(color: Colors.red)),
+                        ),
+                      ElevatedButton(
+                        onPressed: _fetchProducts,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                )
+              : Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: TextField(
+                        decoration: const InputDecoration(
+                          labelText: 'Search by name',
+                          prefixIcon: Icon(Icons.search),
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (v) {
+                          setState(() => _search = v);
+                          _fetchProducts(search: v);
+                        },
+                      ),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton.icon(
+                          icon: Icon(_sortBy == 'name' ? (_sortAsc ? Icons.arrow_upward : Icons.arrow_downward) : Icons.sort_by_alpha),
+                          label: const Text('Sort by Name'),
+                          onPressed: () => setState(() {
+                            if (_sortBy == 'name') _sortAsc = !_sortAsc;
+                            _sortBy = 'name';
+                          }),
+                        ),
+                        TextButton.icon(
+                          icon: Icon(_sortBy == 'price' ? (_sortAsc ? Icons.arrow_upward : Icons.arrow_downward) : Icons.attach_money),
+                          label: const Text('Sort by Price'),
+                          onPressed: () => setState(() {
+                            if (_sortBy == 'price') _sortAsc = !_sortAsc;
+                            _sortBy = 'price';
+                          }),
+                        ),
+                      ],
+                    ),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: products.length,
+                        itemBuilder: (context, index) {
+                          final product = products[index];
+                          return ListTile(
+                            title: Text(product['name']),
+                            subtitle: Text('Price: \$${product['price']}'),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.edit),
+                                  onPressed: () => _editProduct(product),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.add_shopping_cart),
+                                  onPressed: () => _addToCart(product),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete),
+                                  onPressed: () => _deleteProduct(product),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.copy),
+                                  tooltip: 'Copy ID',
+                                  onPressed: () {
+                                    Clipboard.setData(ClipboardData(text: product['id']));
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Product ID copied to clipboard')),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          );
-        },
-      ),
     );
   }
 }
