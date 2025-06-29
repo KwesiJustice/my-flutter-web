@@ -173,9 +173,9 @@ class _LoginPageState extends State<LoginPage> {
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     icon: Image.asset(
-                      'assets/images/google_logo.png',
-                      height: 24,
-                      width: 24,
+                      'assets/images/WhatsApp Image 2025-06-27 at 21.32.17 Medium.png',
+                      height: 32, // Fixed height, removed width: double.infinity
+                      fit: BoxFit.cover,
                     ),
                     label: const Text(
                       'Sign in with Google',

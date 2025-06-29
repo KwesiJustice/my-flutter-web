@@ -35,11 +35,11 @@ Future<void> main() async {
 
   // Debug: Print Firebase config to console
   if (kDebugMode) {
-    print('FIREBASE_API_KEY: \\${dotenv.env['FIREBASE_API_KEY']}');
-    print('FIREBASE_APP_ID: \\${dotenv.env['FIREBASE_APP_ID']}');
-    print('FIREBASE_MESSAGING_SENDER_ID: \\${dotenv.env['FIREBASE_MESSAGING_SENDER_ID']}');
-    print('FIREBASE_PROJECT_ID: \\${dotenv.env['FIREBASE_PROJECT_ID']}');
-    print('FIREBASE_AUTH_DOMAIN: \\${dotenv.env['FIREBASE_AUTH_DOMAIN']}');
+    print('FIREBASE_API_KEY: ${dotenv.env['FIREBASE_API_KEY'] ?? 'null'}');
+    print('FIREBASE_APP_ID: ${dotenv.env['FIREBASE_APP_ID'] ?? 'null'}');
+    print('FIREBASE_MESSAGING_SENDER_ID: ${dotenv.env['FIREBASE_MESSAGING_SENDER_ID'] ?? 'null'}');
+    print('FIREBASE_PROJECT_ID: ${dotenv.env['FIREBASE_PROJECT_ID'] ?? 'null'}');
+    print('FIREBASE_AUTH_DOMAIN: ${dotenv.env['FIREBASE_AUTH_DOMAIN'] ?? 'null'}');
   }
 
   try {
@@ -48,15 +48,17 @@ Future<void> main() async {
       await Firebase.initializeApp(options: firebaseConfig);
     } else {
       await Firebase.initializeApp();
+      // Enable Crashlytics collection only on non-web
+      FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterError;
     }
-    // Enable Crashlytics collection
-    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterError;
   } catch (e, stack) {
     if (kDebugMode) {
       print('Error initializing Firebase: $e');
     }
-    // Log error to Crashlytics
-    await FirebaseCrashlytics.instance.recordError(e, stack, reason: 'Firebase init failed');
+    // Log error to Crashlytics only if not web
+    if (!kIsWeb) {
+      await FirebaseCrashlytics.instance.recordError(e, stack, reason: 'Firebase init failed');
+    }
     runApp(const FirebaseErrorApp());
     return;
   }

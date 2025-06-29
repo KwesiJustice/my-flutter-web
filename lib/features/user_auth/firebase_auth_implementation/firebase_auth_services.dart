@@ -69,12 +69,7 @@ class FirebaseAuthService {
 
       // Step 2: Return the signed-in User object if successful
       User? user = credential.user;
-      if (user != null && !user.emailVerified) {
-        showToast(message: 'Please verify your email before signing in.');
-        await user.sendEmailVerification();
-        await _auth.signOut();
-        return null;
-      }
+      // Removed email verification check to allow login regardless of verification status
       return user;
     } on FirebaseAuthException catch (e) {
       // Handle Firebase-specific errors during sign-in
