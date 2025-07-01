@@ -7,6 +7,7 @@ import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
 import 'package:pos/features/user_auth/presentation/widgets/form_container_widget.dart';
 import 'package:pos/global/toast.dart';
 import 'package:pos/features/user_auth/presentation/platform/google_sign_in_cross_platform.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// LoginPage provides a user interface for user authentication.
 /// It includes email/password login, password visibility toggle, error handling, and navigation to sign up/forgot password.
@@ -20,6 +21,7 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   bool _isSigning = false;
   bool _isPasswordVisible = false;
+  bool _rememberMe = false;
   final FirebaseAuthService _auth = FirebaseAuthService();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -29,7 +31,28 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void initState() {
     super.initState();
+    _loadRememberedEmail();
     _checkIfLoggedIn();
+  }
+
+  Future<void> _loadRememberedEmail() async {
+    final prefs = await SharedPreferences.getInstance();
+    final rememberedEmail = prefs.getString('remembered_email');
+    if (rememberedEmail != null) {
+      setState(() {
+        _emailController.text = rememberedEmail;
+        _rememberMe = true;
+      });
+    }
+  }
+
+  Future<void> _handleRememberMe(String email) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (_rememberMe) {
+      await prefs.setString('remembered_email', email);
+    } else {
+      await prefs.remove('remembered_email');
+    }
   }
 
   /// Checks if the user is already logged in and navigates to home if so.
@@ -136,6 +159,21 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 10),
                 // Forgot password link
                 const ForgotPassword(),
+                const SizedBox(height: 10),
+                // Remember Me checkbox
+                Row(
+                  children: [
+                    Checkbox(
+                      value: _rememberMe,
+                      onChanged: (val) {
+                        setState(() {
+                          _rememberMe = val ?? false;
+                        });
+                      },
+                    ),
+                    const Text('Remember Me'),
+                  ],
+                ),
                 const SizedBox(height: 30),
                 // Login button
                 SizedBox(
@@ -258,6 +296,8 @@ class _LoginPageState extends State<LoginPage> {
       });
       return;
     }
+
+    await _handleRememberMe(email);
 
     try {
       User? user = await _auth.signInWithEmailAndPassword(email, password);

@@ -352,15 +352,16 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
     final username = user?.displayName ?? user?.email?.split('@').first ?? 'user';
     final prefs = await SharedPreferences.getInstance();
     final lastLogin = prefs.getString('lastLoginDate_$username');
-    final now = DateTime.now().toUtc();
-    final todayStr = "${now.year}-${now.month}-${now.day}";
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day); // Only date part
     int streak = prefs.getInt('loginStreak_$username') ?? 0;
 
     if (lastLogin == null) {
       streak = 1;
     } else {
       final lastDate = DateTime.parse(lastLogin);
-      final diff = now.difference(lastDate).inDays;
+      final lastDateOnly = DateTime(lastDate.year, lastDate.month, lastDate.day);
+      final diff = today.difference(lastDateOnly).inDays;
       if (diff == 1) {
         streak += 1;
       } else if (diff > 1) {
@@ -368,7 +369,7 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
       }
       // If diff == 0, do nothing (already logged in today)
     }
-    await prefs.setString('lastLoginDate_$username', todayStr);
+    await prefs.setString('lastLoginDate_$username', today.toIso8601String());
     await prefs.setInt('loginStreak_$username', streak);
     // TODO: Send analytics event for streak update
     return streak;

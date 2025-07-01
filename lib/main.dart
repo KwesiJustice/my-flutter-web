@@ -15,6 +15,7 @@ import 'package:pos/screens/paypal_payment_screen.dart';
 import 'package:pos/screens/qr_code_display_screen.dart';
 import 'package:pos/screens/qr_scanner.dart';
 import 'package:pos/screens/register_product_temp.dart';
+import 'package:pos/screens/user_stats_screen.dart';
 import 'package:pos/theme/app_theme.dart';
 import 'package:pos/theme/theme_provider.dart';
 import 'package:provider/provider.dart';
@@ -136,6 +137,10 @@ class _MyAppState extends State<MyApp> {
         GetPage(
           name: AppRoutes.qrDisplay,
           page: () => const QRCodeDisplayScreen(scannedQRCodes: []),
+        ),
+        GetPage(
+          name: AppRoutes.userStats,
+          page: () => const UserStatsScreen(),
         ),
       ],
       unknownRoute: GetPage(

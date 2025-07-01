@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:pos/database/db_helper.dart';
 import 'package:pos/global/toast.dart';
 import 'dart:async';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class FirebaseAuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -90,12 +91,11 @@ class FirebaseAuthService {
 
   /// Method to sign out the current user
   Future<void> signOut() async {
-    try {
-      await _auth.signOut();
-      showToast(message: 'Signed out successfully.');
-    } catch (e) {
-      showToast(message: 'Error signing out: $e');
-    }
+    await _auth.signOut();
+    showToast(message: 'Signed out successfully.');
+    // Clear remembered email
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('remembered_email');
   }
 
   /// Method to send a password reset email

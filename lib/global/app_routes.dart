@@ -9,4 +9,5 @@ class AppRoutes {
   static const payment = '/payment';
   static const qrDisplay = '/qrDisplay';
   static const notFound = '/notfound';
+  static const userStats = '/user_stats';
 }
