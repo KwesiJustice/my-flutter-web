@@ -33,3 +33,14 @@ subprojects {
 tasks.register("clean", Delete) {
     delete rootProject.buildDir
 }
+
+android {
+    signingConfigs {
+        release {
+            storeFile file("vibe-release.jks") // Update with actual path if needed
+            storePassword KEYSTORE_PASSWORD
+            keyAlias "vibeProdKey"
+            keyPassword KEY_PASSWORD
+        }
+    }
+}

@@ -1,0 +1,53 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:async';
+import 'dart:js' as js;
+import 'dart:js_util';
+import 'dart:html' as html;
+import 'package:js/js.dart';
+import 'google_sign_in_platform.dart';
+
+class GoogleSignInPlatformImpl extends GoogleSignInPlatform {
+  @override
+  Future<User?> signInWithGoogle() async {
+    final completer = Completer<User?>();
+
+    // Get client ID from meta tag
+    final meta = html.document.querySelector('meta[name="google-signin-client_id"]');
+    final clientId = meta?.getAttribute('content');
+    if (clientId == null || clientId.isEmpty) {
+      completer.completeError('Google Client ID not found in meta tag.');
+      return completer.future;
+    }
+
+    // Load the Google Identity Services script if not already loaded
+    if (js.context['google'] == null || js.context['google']['accounts'] == null) {
+      final script = html.ScriptElement()
+        ..src = 'https://accounts.google.com/gsi/client'
+        ..async = true
+        ..defer = true;
+      html.document.head!.append(script);
+      await script.onLoad.first;
+    }
+
+    // Register the callback using allowInterop
+    js.context['onGoogleSignIn'] = allowInterop((response) async {
+      final idToken = response['credential'];
+      final credential = GoogleAuthProvider.credential(idToken: idToken);
+      final userCredential = await FirebaseAuth.instance.signInWithCredential(credential);
+      completer.complete(userCredential.user);
+    });
+
+    // Initialize and prompt
+    js.context.callMethod('eval', [
+      '''
+      window.google.accounts.id.initialize({
+        client_id: "$clientId",
+        callback: onGoogleSignIn
+      });
+      window.google.accounts.id.prompt();
+      '''
+    ]);
+
+    return completer.future;
+  }
+}

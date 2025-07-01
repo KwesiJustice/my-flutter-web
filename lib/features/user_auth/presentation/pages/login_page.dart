@@ -1,11 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:pos/features/user_auth/firebase_auth_implementation/firebase_auth_services.dart';
 import 'package:pos/features/user_auth/presentation/pages/forget_password.dart';
 import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
 import 'package:pos/features/user_auth/presentation/widgets/form_container_widget.dart';
 import 'package:pos/global/toast.dart';
+import 'package:pos/features/user_auth/presentation/platform/google_sign_in_cross_platform.dart';
 
 /// LoginPage provides a user interface for user authentication.
 /// It includes email/password login, password visibility toggle, error handling, and navigation to sign up/forgot password.
@@ -174,7 +175,7 @@ class _LoginPageState extends State<LoginPage> {
                   child: OutlinedButton.icon(
                     icon: Image.asset(
                       'assets/images/WhatsApp Image 2025-06-27 at 21.32.17 Medium.png',
-                      height: 32, // Fixed height, removed width: double.infinity
+                      height: 32,
                       fit: BoxFit.cover,
                     ),
                     label: const Text(
@@ -286,18 +287,17 @@ class _LoginPageState extends State<LoginPage> {
       _passwordError = null;
     });
     try {
-      final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
-      if (googleUser == null) {
-        setState(() => _isSigning = false);
-        return; // User cancelled
+      User? user;
+      if (kIsWeb) {
+        // Web: Use signInWithPopup
+        GoogleAuthProvider googleProvider = GoogleAuthProvider();
+        final userCredential = await FirebaseAuth.instance.signInWithPopup(googleProvider);
+        user = userCredential.user;
+      } else {
+        final googleSignIn = getGoogleSignInPlatform();
+        user = await googleSignIn.signInWithGoogle();
       }
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
-      final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-      final UserCredential userCredential = await FirebaseAuth.instance.signInWithCredential(credential);
-      if (userCredential.user != null) {
+      if (user != null) {
         showToast(message: "Signed in with Google");
         if (mounted) {
           Navigator.pushNamed(context, "/home");
@@ -305,8 +305,8 @@ class _LoginPageState extends State<LoginPage> {
       } else {
         showToast(message: "Google sign-in failed. Please try again.");
       }
-    } on FirebaseAuthException catch (e) {
-      showToast(message: _getErrorMessage(e.code));
+    } on UnimplementedError catch (_) {
+      showToast(message: "Google sign-in is not supported on this platform.");
     } catch (e) {
       showToast(message: "Google sign-in error: $e");
     } finally {

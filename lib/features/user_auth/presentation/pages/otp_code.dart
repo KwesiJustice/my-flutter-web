@@ -1,5 +1,4 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pos/screens/register_product_temp.dart';
 
@@ -44,11 +43,11 @@ class _OTPScreenState extends State<OTPScreen> {
               padding: const EdgeInsets.all(20.0),
               child: TextField(
                 controller: otpController,
-                keyboardType: TextInputType.phone,
+                keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
                   border: OutlineInputBorder(),
-                  hintText: "+9771234567890",
-                  labelText: "Enter the Phone Number",
+                  hintText: "123456",
+                  labelText: "Enter the OTP Code",
                 ),
               ),
             ),
@@ -65,28 +64,30 @@ class _OTPScreenState extends State<OTPScreen> {
                       try {
                         final credential = PhoneAuthProvider.credential(
                           verificationId: widget.verificationId,
-                          smsCode: otpController.text,
+                          smsCode: otpController.text.trim(),
                         );
                         await FirebaseAuth.instance
                             .signInWithCredential(credential);
+                        if (!mounted) return;
                         Navigator.push(
-                          context.mounted as BuildContext,
+                          context,
                           MaterialPageRoute(
                             builder: (context) =>
                                 const ProductRegistrationScreen(),
                           ),
                         );
                       } catch (e) {
-                        if (kDebugMode) {
-                          print(e);
-                        }
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Invalid OTP or error: '
+                              '${e.toString()}')),
+                        );
                       }
                       setState(() {
                         isLoadin = false;
                       });
                     },
                     child: const Text(
-                      "Send Code",
+                      "Verify Code",
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 16,

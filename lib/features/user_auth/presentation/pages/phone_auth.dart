@@ -1,5 +1,4 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pos/features/user_auth/presentation/pages/otp_code.dart';
 
@@ -13,6 +12,8 @@ class PhoneAuthentication extends StatefulWidget {
 class _PhoneAuthenticationState extends State<PhoneAuthentication> {
   TextEditingController phoneController = TextEditingController();
   bool isLoadin = false;
+  String? errorMessage;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -20,7 +21,6 @@ class _PhoneAuthenticationState extends State<PhoneAuthentication> {
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
         onPressed: () {
-          // now, we make => when user click on sign in with phone button open the dialog box wehre we enter the phone number,
           myDialogBox(context);
         },
         child: Row(
@@ -96,6 +96,13 @@ class _PhoneAuthenticationState extends State<PhoneAuthentication> {
                       labelText: "Enter the Phone Number",
                     ),
                   ),
+                  if (errorMessage != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      errorMessage!,
+                      style: const TextStyle(color: Colors.red),
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   isLoadin
                       ? const CircularProgressIndicator()
@@ -103,19 +110,27 @@ class _PhoneAuthenticationState extends State<PhoneAuthentication> {
                           style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.green),
                           onPressed: () async {
+                            final phone = phoneController.text.trim();
+                            if (!RegExp(r'^\+\d{10,15}$').hasMatch(phone)) {
+                              setState(() {
+                                errorMessage = 'Please enter a valid phone number with country code.';
+                              });
+                              return;
+                            }
                             setState(() {
                               isLoadin = true;
+                              errorMessage = null;
                             });
                             await FirebaseAuth.instance.verifyPhoneNumber(
-                              phoneNumber: phoneController.text,
+                              phoneNumber: phone,
                               verificationCompleted: (phoneAuthCredential) {},
                               verificationFailed: (error) {
-                                if (kDebugMode) {
-                                  print(error);
-                                }
+                                setState(() {
+                                  isLoadin = false;
+                                  errorMessage = error.message ?? 'Verification failed.';
+                                });
                               },
                               codeSent: (verificationId, forceResendingToken) {
-                                // if code is send successfulley then neavigate to next screen
                                 setState(() {
                                   isLoadin = false;
                                 });
