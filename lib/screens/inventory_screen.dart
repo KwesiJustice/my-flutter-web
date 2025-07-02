@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pos/models/inventory_model.dart';
+import 'package:pos/provider/user_provider.dart';
 import 'package:provider/provider.dart';
 
 class InventoryScreen extends StatefulWidget {
@@ -47,176 +48,184 @@ class InventoryScreenState extends State<InventoryScreen> {
     setState(() { _editingIndex = null; });
   }
 
+  bool _isAdmin(BuildContext context) {
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
+    return userProvider.roles.contains('admin');
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isAdmin = _isAdmin(context);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Inventory Management'),
       ),
-      body: Consumer<Inventory>(
-        builder: (context, inventory, child) {
-          final filteredItems = _searchQuery.isEmpty
-              ? inventory.items
-              : inventory.items.where((item) => item.name.toLowerCase().contains(_searchQuery.toLowerCase())).toList();
-          return Card(
-            margin: const EdgeInsets.all(8.0),
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: TextField(
-                    decoration: const InputDecoration(
-                      labelText: 'Search',
-                      prefixIcon: Icon(Icons.search),
-                    ),
-                    onChanged: (value) => setState(() => _searchQuery = value),
-                  ),
-                ),
-                TextField(
-                  controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Enter Item Name',
-                  ),
-                ),
-                TextField(
-                  controller: _quantityController,
-                  decoration: const InputDecoration(
-                    labelText: 'Enter Quantity',
-                  ),
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                  ],
-                ),
-                TextField(
-                  controller: _priceController,
-                  decoration: const InputDecoration(
-                    labelText: 'Enter Price',
-                  ),
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                  ],
-                ),
-                TextField(
-                  controller: _descriptionController,
-                  decoration: const InputDecoration(
-                    labelText: 'Enter Item Description',
-                  ),
-                ),
-                const SizedBox(height: 20),
-                if (_isProcessing)
-                  const CircularProgressIndicator(),
-                ElevatedButton(
-                  onPressed: _isProcessing
-                      ? null
-                      : () async {
-                          if (_nameController.text.trim().isNotEmpty &&
-                              _quantityController.text.trim().isNotEmpty &&
-                              _priceController.text.trim().isNotEmpty &&
-                              _descriptionController.text.trim().isNotEmpty) {
-                            setState(() { _isProcessing = true; });
-                            try {
-                              int quantity = int.parse(_quantityController.text);
-                              if (quantity <= 0) {
-                                throw Exception('Quantity must be greater than zero');
-                              }
-                              double price = double.parse(_priceController.text);
-                              if (price <= 0) {
-                                throw Exception('Price must be greater than zero');
-                              }
-                              if (_editingIndex == null) {
-                                if (inventory.items.any((element) => element.name == _nameController.text.trim())) {
-                                  throw Exception('Item with the same name already exists');
+      body: isAdmin
+          ? Consumer<Inventory>(
+              builder: (context, inventory, child) {
+                final filteredItems = _searchQuery.isEmpty
+                    ? inventory.items
+                    : inventory.items.where((item) => item.name.toLowerCase().contains(_searchQuery.toLowerCase())).toList();
+                return Card(
+                  margin: const EdgeInsets.all(8.0),
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: TextField(
+                          decoration: const InputDecoration(
+                            labelText: 'Search',
+                            prefixIcon: Icon(Icons.search),
+                          ),
+                          onChanged: (value) => setState(() => _searchQuery = value),
+                        ),
+                      ),
+                      TextField(
+                        controller: _nameController,
+                        decoration: const InputDecoration(
+                          labelText: 'Enter Item Name',
+                        ),
+                      ),
+                      TextField(
+                        controller: _quantityController,
+                        decoration: const InputDecoration(
+                          labelText: 'Enter Quantity',
+                        ),
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                      ),
+                      TextField(
+                        controller: _priceController,
+                        decoration: const InputDecoration(
+                          labelText: 'Enter Price',
+                        ),
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                        ],
+                      ),
+                      TextField(
+                        controller: _descriptionController,
+                        decoration: const InputDecoration(
+                          labelText: 'Enter Item Description',
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      if (_isProcessing)
+                        const CircularProgressIndicator(),
+                      ElevatedButton(
+                        onPressed: _isProcessing
+                            ? null
+                            : () async {
+                                if (_nameController.text.trim().isNotEmpty &&
+                                    _quantityController.text.trim().isNotEmpty &&
+                                    _priceController.text.trim().isNotEmpty &&
+                                    _descriptionController.text.trim().isNotEmpty) {
+                                  setState(() { _isProcessing = true; });
+                                  try {
+                                    int quantity = int.parse(_quantityController.text);
+                                    if (quantity <= 0) {
+                                      throw Exception('Quantity must be greater than zero');
+                                    }
+                                    double price = double.parse(_priceController.text);
+                                    if (price <= 0) {
+                                      throw Exception('Price must be greater than zero');
+                                    }
+                                    if (_editingIndex == null) {
+                                      if (inventory.items.any((element) => element.name == _nameController.text.trim())) {
+                                        throw Exception('Item with the same name already exists');
+                                      }
+                                      InventoryItem item = InventoryItem(
+                                        id: (inventory.items.length + 1).toString(),
+                                        name: _nameController.text.trim(),
+                                        quantity: quantity,
+                                        price: price,
+                                        description: _descriptionController.text.trim(),
+                                      );
+                                      inventory.addItem(item);
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text('Item added successfully')),
+                                      );
+                                    } else {
+                                      InventoryItem item = inventory.items[_editingIndex!];
+                                      item.name = _nameController.text.trim();
+                                      item.quantity = quantity;
+                                      item.price = price;
+                                      item.description = _descriptionController.text.trim();
+                                      inventory.updateItem(item);
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text('Item updated successfully')),
+                                      );
+                                    }
+                                    _clearFields();
+                                  } catch (e) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('Error: $e')),
+                                    );
+                                  } finally {
+                                    setState(() { _isProcessing = false; });
+                                  }
+                                } else {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Please fill in all fields')),
+                                  );
                                 }
-                                InventoryItem item = InventoryItem(
-                                  id: (inventory.items.length + 1).toString(),
-                                  name: _nameController.text.trim(),
-                                  quantity: quantity,
-                                  price: price,
-                                  description: _descriptionController.text.trim(),
-                                );
-                                inventory.addItem(item);
+                              },
+                        child: Text(_editingIndex == null ? 'Add Item' : 'Save Changes'),
+                      ),
+                      const SizedBox(width: 50),
+                      Expanded(
+                        child: ListView.separated(
+                          itemCount: filteredItems.length,
+                          separatorBuilder: (context, index) => const Divider(),
+                          itemBuilder: (context, index) {
+                            InventoryItem item = filteredItems[index];
+                            return InventoryItemRow(
+                              item: item,
+                              onEdit: () => _startEdit(inventory.items.indexOf(item), item),
+                              onDelete: () {
+                                final removedItem = item;
+                                final removedIndex = inventory.items.indexOf(item);
+                                inventory.removeItem(item);
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Item added successfully')),
+                                  SnackBar(
+                                    content: Text('Item deleted'),
+                                    action: SnackBarAction(
+                                      label: 'Undo',
+                                      onPressed: () {
+                                        inventory.items.insert(removedIndex, removedItem);
+                                        // inventory.notifyListeners(); // Not needed, handled by provider
+                                      },
+                                    ),
+                                  ),
                                 );
-                              } else {
-                                InventoryItem item = inventory.items[_editingIndex!];
-                                item.name = _nameController.text.trim();
-                                item.quantity = quantity;
-                                item.price = price;
-                                item.description = _descriptionController.text.trim();
+                              },
+                              onIncrement: () {
+                                item.incrementQuantity(1);
                                 inventory.updateItem(item);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Item updated successfully')),
-                                );
-                              }
-                              _clearFields();
-                            } catch (e) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Error: $e')),
-                              );
-                            } finally {
-                              setState(() { _isProcessing = false; });
-                            }
-                          } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Please fill in all fields')),
+                              },
+                              onDecrement: () {
+                                if (item.quantity > 1) {
+                                  item.decrementQuantity(1);
+                                  inventory.updateItem(item);
+                                } else {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Quantity cannot be zero(0)')),
+                                  );
+                                }
+                              },
                             );
-                          }
-                        },
-                  child: Text(_editingIndex == null ? 'Add Item' : 'Save Changes'),
-                ),
-                const SizedBox(width: 50),
-                Expanded(
-                  child: ListView.separated(
-                    itemCount: filteredItems.length,
-                    separatorBuilder: (context, index) => const Divider(),
-                    itemBuilder: (context, index) {
-                      InventoryItem item = filteredItems[index];
-                      return InventoryItemRow(
-                        item: item,
-                        onEdit: () => _startEdit(inventory.items.indexOf(item), item),
-                        onDelete: () {
-                          final removedItem = item;
-                          final removedIndex = inventory.items.indexOf(item);
-                          inventory.removeItem(item);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Item deleted'),
-                              action: SnackBarAction(
-                                label: 'Undo',
-                                onPressed: () {
-                                  inventory.items.insert(removedIndex, removedItem);
-                                  inventory.notifyListeners();
-                                },
-                              ),
-                            ),
-                          );
-                        },
-                        onIncrement: () {
-                          item.incrementQuantity(1);
-                          inventory.updateItem(item);
-                        },
-                        onDecrement: () {
-                          if (item.quantity > 1) {
-                            item.decrementQuantity(1);
-                            inventory.updateItem(item);
-                          } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Quantity cannot be zero(0)')),
-                            );
-                          }
-                        },
-                      );
-                    },
+                          },
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+                );
+              },
+            )
+          : const Center(child: Text('You do not have permission to access this page.')),
     );
   }
 }

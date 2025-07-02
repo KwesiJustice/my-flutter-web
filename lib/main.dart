@@ -3,7 +3,8 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:get/get.dart';
+import 'package:pos/di/locator.dart';
+
 import 'package:pos/features/app/splash_screen/splash_screen.dart';
 import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
 import 'package:pos/features/user_auth/presentation/pages/sign_up_page.dart';
@@ -20,11 +21,21 @@ import 'package:pos/theme/app_theme.dart';
 import 'package:pos/theme/theme_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:pos/global/app_routes.dart';
+import 'package:pos/provider/user_provider.dart';
+import 'package:pos/screens/add_edit_item_screen.dart';
+import 'package:pos/screens/inventory_screen.dart';
+import 'package:pos/screens/product_list_screen.dart';
+import 'package:pos/screens/product_edit_screen.dart';
+import 'package:pos/screens/receipt_screen.dart';
+import 'package:pos/screens/user_management_screen.dart';
+import 'package:pos/screens/checkout_screen.dart';
+import 'package:pos/screens/unique_code_display_screen.dart';
 
 /// Entry point of the application. Initializes Firebase and environment variables, then runs the app.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: "assets/.env");
+  setupLocator();
 
   final firebaseConfig = kIsWeb
       ? FirebaseOptions(
@@ -79,6 +90,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => Inventory()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => ReceiptModel()),
+        ChangeNotifierProvider(create: (_) => UserProvider()..loadUserRoles()),
       ],
       child: kReleaseMode
           ? const MyApp()
@@ -113,39 +125,34 @@ class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
-    return GetMaterialApp(
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
       darkTheme: AppTheme.darkTheme(context),
       themeMode: themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
       title: 'POS',
-      initialRoute: AppRoutes.splash,
       theme: AppTheme.lightTheme(context),
-      getPages: [
-        GetPage(name: AppRoutes.splash, page: () => const SplashScreen()),
-        GetPage(name: AppRoutes.login, page: () => const LoginPage()),
-        GetPage(name: AppRoutes.signUp, page: () => const SignUpPage()),
-        GetPage(name: AppRoutes.home, page: () => const ProductRegistrationScreen()),
-        GetPage(name: AppRoutes.scanProduct, page: () => QRScannerScreen()),
-        GetPage(
-          name: AppRoutes.cart,
-          page: () => const CartScreen(),
-        ),
-        GetPage(
-          name: AppRoutes.payment,
-          page: () => const PaypalPaymentScreen(paymentUrl: ''),
-        ),
-        GetPage(
-          name: AppRoutes.qrDisplay,
-          page: () => const QRCodeDisplayScreen(scannedQRCodes: []),
-        ),
-        GetPage(
-          name: AppRoutes.userStats,
-          page: () => const UserStatsScreen(),
-        ),
-      ],
-      unknownRoute: GetPage(
-        name: AppRoutes.notFound,
-        page: () => const UnknownRouteScreen(),
+      initialRoute: AppRoutes.splash,
+      routes: {
+        AppRoutes.splash: (context) => const SplashScreen(),
+        AppRoutes.login: (context) => const LoginPage(),
+        AppRoutes.signUp: (context) => const SignUpPage(),
+        AppRoutes.home: (context) => const ProductRegistrationScreen(),
+        AppRoutes.scanProduct: (context) => QRScannerScreen(),
+        AppRoutes.cart: (context) => const CartScreen(),
+        AppRoutes.payment: (context) => const PaypalPaymentScreen(paymentUrl: ''),
+        AppRoutes.qrDisplay: (context) => const QRCodeDisplayScreen(scannedQRCodes: []),
+        AppRoutes.userStats: (context) => const UserStatsScreen(),
+        AppRoutes.addEditItem: (context) => const AddItemPage(),
+        AppRoutes.inventory: (context) => const InventoryScreen(),
+        AppRoutes.productList: (context) => const ProductListScreen(),
+        AppRoutes.productEdit: (context) => const EditProductScreen(productId: ''),
+        AppRoutes.receipt: (context) => const ReceiptScreen(),
+        AppRoutes.userManagement: (context) => const UserManagementScreen(),
+        AppRoutes.checkout: (context) => const CheckoutScreen(),
+        AppRoutes.uniqueCodeDisplay: (context) => const UniqueNumberDisplayScreen(),
+      },
+      onUnknownRoute: (settings) => MaterialPageRoute(
+        builder: (context) => const UnknownRouteScreen(),
       ),
     );
   }

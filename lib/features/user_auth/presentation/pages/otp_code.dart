@@ -66,25 +66,30 @@ class _OTPScreenState extends State<OTPScreen> {
                           verificationId: widget.verificationId,
                           smsCode: otpController.text.trim(),
                         );
-                        await FirebaseAuth.instance
-                            .signInWithCredential(credential);
-                        if (!mounted) return;
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                const ProductRegistrationScreen(),
-                          ),
-                        );
+                        await FirebaseAuth.instance.signInWithCredential(credential);
+                        if (!context.mounted) return;
+                        if (mounted) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const ProductRegistrationScreen(),
+                            ),
+                          );
+                        }
                       } catch (e) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Invalid OTP or error: '
-                              '${e.toString()}')),
-                        );
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Invalid OTP or error: '
+                                '${e.toString()}')),
+                          );
+                        }
+                      } finally {
+                        if (mounted) {
+                          setState(() {
+                            isLoadin = false;
+                          });
+                        }
                       }
-                      setState(() {
-                        isLoadin = false;
-                      });
                     },
                     child: const Text(
                       "Verify Code",

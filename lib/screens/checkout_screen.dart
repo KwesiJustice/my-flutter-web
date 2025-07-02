@@ -89,6 +89,7 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                           });
                           change = cashReceived - totalAmount;
                           await saveTransaction("Cash", totalAmount, change);
+                          if (!mounted) return;
                           setState(() {
                             _isProcessing = false;
                             _successMessage = "Change: ${currencyFormat.format(change)}";

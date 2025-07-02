@@ -1,35 +1,32 @@
-import 'package:flutter/foundation.dart';
-import 'package:get/get.dart';
+
+import 'package:flutter/material.dart';
 import 'package:pos/services/data_services.dart';
 
-class InventoryController extends GetxController {
-  var list = [].obs;
+class InventoryController extends ChangeNotifier {
+  List<dynamic> list = [];
   final service = DataServices();
-  final _loading = false.obs;
+  bool loading = false;
 
-  bool get loading => _loading.value;
-
-  @override
-  void onInit() {
-    super.onInit();
-    _loadData();
+  InventoryController() {
+    loadData();
   }
 
   List get newlist => list.where((e) => e["status"] == true).toList();
 
   // Async method for loading data, with improved error handling and state updates
-  Future<void> _loadData() async {
-    _loading.value = true;  // Set loading to true when starting the fetch process
+  Future<void> loadData() async {
+    loading = true;
+    notifyListeners();
     try {
       var info = await service.getUsers();
-      list.assignAll(info); // Use assignAll to avoid adding duplicates
+      list = info;
+      notifyListeners();
     } catch (e) {
-      if (kDebugMode) {
-        print("Error encountered while loading data: $e");
-      }
       // Optionally, you can handle more specific errors here (e.g., network issues)
+      debugPrint("Error encountered while loading data: $e");
     } finally {
-      _loading.value = false;  // Always set loading to false after the fetch is done
+      loading = false;
+      notifyListeners();
     }
   }
 }

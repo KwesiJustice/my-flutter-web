@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:qr_code_scanner/qr_code_scanner.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 import 'package:pos/provider/cart_provider.dart';
+
+import 'dart:async';
 import 'package:pos/models/cart_model.dart';
+
 
 class QRScannerScreen extends StatefulWidget {
   const QRScannerScreen({super.key});
@@ -14,100 +17,91 @@ class QRScannerScreen extends StatefulWidget {
 }
 
 class _QRScannerScreenState extends State<QRScannerScreen> {
-  final GlobalKey qrKey = GlobalKey(debugLabel: 'QR');
-  QRViewController? controller;
   bool isScanning = false;
-  bool isFlashOn = false;
-  bool isFrontCamera = false;
-  bool isLoading = true;
+  bool isLoading = false;
   String? errorMessage;
   final List<String> scanHistory = [];
-  TextEditingController _idSearchController = TextEditingController();
+  final TextEditingController _idSearchController = TextEditingController();
   bool _isSearchingById = false;
+  late final MobileScannerController controller;
+  late final StreamSubscription<TorchState> _torchSub;
+  late final StreamSubscription<CameraFacing> _cameraSub;
 
   @override
   void dispose() {
-    controller?.dispose();
+    _torchSub.cancel();
+    _cameraSub.cancel();
+    controller.dispose();
     super.dispose();
+    super.initState();
+    controller = MobileScannerController();
   }
 
-  void _onQRViewCreated(QRViewController controller) {
-    this.controller = controller;
-    setState(() => isLoading = false);
-    controller.scannedDataStream.listen((scanData) async {
-      if (!isScanning && scanData.code != null) {
-        setState(() {
-          isScanning = true;
-          scanHistory.insert(0, scanData.code!);
-        });
-        HapticFeedback.mediumImpact();
-        // Fetch product and add to global cart
-        try {
-          final querySnapshot = await FirebaseFirestore.instance
-              .collection('products')
-              .where('uniqueNumber', isEqualTo: scanData.code)
-              .limit(1)
-              .get();
-          if (querySnapshot.docs.isNotEmpty) {
-            final productData = querySnapshot.docs.first.data();
-            final productId = querySnapshot.docs.first.id;
-            final cartProvider = Provider.of<CartProvider>(context, listen: false);
-            cartProvider.addProductToCart(CartModel(
-              id: productId,
-              name: productData['name'],
-              price: (productData['price'] as num).toDouble(),
-              quantity: 1,
-            ));
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Product "${productData['name']}" added to cart from QR scan.')),
-              );
-            }
-          } else {
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('No product found for this QR code.')),
-              );
-            }
-          }
-        } catch (e) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Error scanning QR: $e')),
-            );
-          }
-        }
-        await controller.pauseCamera();
-        await Future.delayed(const Duration(milliseconds: 400));
-        if (mounted && Navigator.of(context).canPop()) {
-          Navigator.of(context).pop(scanData.code);
-        }
-      }
+  void _onDetect(BarcodeCapture capture) async {
+    if (isScanning) return;
+    final barcode = capture.barcodes.firstOrNull;
+    final code = barcode?.rawValue;
+    if (code == null) return;
+    setState(() {
+      isScanning = true;
+      scanHistory.insert(0, code);
     });
+    HapticFeedback.mediumImpact();
+    try {
+      final querySnapshot = await FirebaseFirestore.instance
+          .collection('products')
+          .where('uniqueNumber', isEqualTo: code)
+          .limit(1)
+          .get();
+      if (!mounted) return;
+      if (querySnapshot.docs.isNotEmpty) {
+        final productData = querySnapshot.docs.first.data();
+        final productId = querySnapshot.docs.first.id;
+        final cartProvider = Provider.of<CartProvider>(context, listen: false);
+        cartProvider.addProductToCart(CartModel(
+          id: productId,
+          name: productData['name'],
+          price: (productData['price'] as num).toDouble(),
+          quantity: 1,
+        ));
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Product "${productData['name']}" added to cart from QR scan.')),
+        );
+      } else {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No product found for this QR code.')),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error scanning QR: $e')),
+      );
+    }
+    await controller.stop();
+    await Future.delayed(const Duration(milliseconds: 400));
+    if (!mounted) return;
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop(code);
+    }
   }
 
   Future<void> _toggleFlash() async {
-    if (controller != null) {
-      await controller!.toggleFlash();
-      final flashStatus = await controller!.getFlashStatus();
-      setState(() => isFlashOn = flashStatus ?? false);
-    }
+    await controller.toggleTorch();
   }
 
   Future<void> _flipCamera() async {
-    if (controller != null) {
-      await controller!.flipCamera();
-      final cameraInfo = await controller!.getCameraInfo();
-      setState(() => isFrontCamera = cameraInfo == CameraFacing.front);
-    }
+    await controller.switchCamera();
   }
 
   Future<void> _pauseCamera() async {
-    await controller?.pauseCamera();
+    await controller.stop();
   }
 
   Future<void> _resumeCamera() async {
-    await controller?.resumeCamera();
+    await controller.start();
   }
 
   Future<void> _searchById() async {
@@ -116,6 +110,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
     setState(() { _isSearchingById = true; });
     try {
       final doc = await FirebaseFirestore.instance.collection('products').doc(id).get();
+      if (!mounted) return;
       if (doc.exists) {
         final productData = doc.data()!;
         final cartProvider = Provider.of<CartProvider>(context, listen: false);
@@ -125,20 +120,25 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
           price: (productData['price'] as num).toDouble(),
           quantity: 1,
         ));
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Added \'${productData['name']}\' to cart')),
+          SnackBar(content: Text("Added '${productData['name']}' to cart")),
         );
       } else {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Product not found for this ID')),
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error searching by ID: $e')),
       );
     } finally {
-      setState(() { _isSearchingById = false; });
+      if (mounted) {
+        setState(() { _isSearchingById = false; });
+      }
     }
   }
 
@@ -154,24 +154,10 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
               children: [
                 Semantics(
                   label: 'QR code scanner view',
-                  child: QRView(
-                    key: qrKey,
-                    onQRViewCreated: _onQRViewCreated,
-                    overlay: QrScannerOverlayShape(
-                      borderColor: Theme.of(context).colorScheme.primary,
-                      borderRadius: 10,
-                      borderLength: 30,
-                      borderWidth: 10,
-                      cutOutSize: MediaQuery.of(context).size.width * 0.8,
-                    ),
-                    onPermissionSet: (ctrl, p) {
-                      if (!p) {
-                        setState(() {
-                          errorMessage = 'Camera permission denied.';
-                          isLoading = false;
-                        });
-                      }
-                    },
+                  child: MobileScanner(
+                    controller: controller,
+                    onDetect: _onDetect,
+                    fit: BoxFit.cover,
                   ),
                 ),
                 if (isLoading)
@@ -194,11 +180,11 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                   child: Column(
                     children: [
                       Semantics(
-                        label: isFlashOn ? 'Turn off flashlight' : 'Turn on flashlight',
+                        label: 'Toggle flashlight',
                         button: true,
                         child: IconButton(
-                          icon: Icon(isFlashOn ? Icons.flash_on : Icons.flash_off, color: Colors.white),
-                          tooltip: isFlashOn ? 'Turn off flashlight' : 'Turn on flashlight',
+                          icon: const Icon(Icons.flash_on, color: Colors.white),
+                          tooltip: 'Toggle flashlight',
                           onPressed: _toggleFlash,
                         ),
                       ),
@@ -206,7 +192,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                         label: 'Switch camera',
                         button: true,
                         child: IconButton(
-                          icon: Icon(Icons.cameraswitch, color: Colors.white),
+                          icon: const Icon(Icons.cameraswitch, color: Colors.white),
                           tooltip: 'Switch camera',
                           onPressed: _flipCamera,
                         ),

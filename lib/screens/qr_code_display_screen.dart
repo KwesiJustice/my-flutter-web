@@ -22,6 +22,7 @@ class _QRCodeDisplayScreenState extends State<QRCodeDisplayScreen> {
 
   Future<void> _copyCode(String code) async {
     await Clipboard.setData(ClipboardData(text: code));
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Copied to clipboard')),
     );
@@ -41,11 +42,18 @@ class _QRCodeDisplayScreenState extends State<QRCodeDisplayScreen> {
       if (qrValidationResult.status == QrValidationStatus.valid) {
         final painter = QrPainter.withQr(
           qr: qrValidationResult.qrCode!,
-          color: const Color(0xFF000000),
-          emptyColor: const Color(0xFFFFFFFF),
+          eyeStyle: const QrEyeStyle(
+            eyeShape: QrEyeShape.square,
+            color: Color(0xFF000000),
+          ),
+          dataModuleStyle: const QrDataModuleStyle(
+            dataModuleShape: QrDataModuleShape.square,
+            color: Color(0xFF000000),
+          ),
           gapless: true,
         );
         final picData = await painter.toImageData(600, format: ui.ImageByteFormat.png);
+        if (!mounted) return;
         if (picData != null) {
           await Share.shareXFiles([
             XFile.fromData(picData.buffer.asUint8List(), name: 'qr_code.png', mimeType: 'image/png'),
@@ -53,6 +61,7 @@ class _QRCodeDisplayScreenState extends State<QRCodeDisplayScreen> {
         }
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to save/share QR image: $e')),
       );

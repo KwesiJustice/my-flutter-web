@@ -8,6 +8,10 @@ import 'package:pos/features/user_auth/presentation/widgets/form_container_widge
 import 'package:pos/global/toast.dart';
 import 'package:pos/features/user_auth/presentation/platform/google_sign_in_cross_platform.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:pos/models/user_role.dart';
+import 'package:provider/provider.dart';
+import 'package:pos/provider/user_provider.dart';
 
 /// LoginPage provides a user interface for user authentication.
 /// It includes email/password login, password visibility toggle, error handling, and navigation to sign up/forgot password.
@@ -27,6 +31,7 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _passwordController = TextEditingController();
   String? _emailError;
   String? _passwordError;
+  String _selectedRole = UserRole.customer.name;
 
   @override
   void initState() {
@@ -174,6 +179,27 @@ class _LoginPageState extends State<LoginPage> {
                     const Text('Remember Me'),
                   ],
                 ),
+                const SizedBox(height: 10),
+                // Role selection
+                Row(
+                  children: [
+                    const Text("Login as: ", style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(width: 10),
+                    DropdownButton<String>(
+                      value: _selectedRole,
+                      items: [
+                        DropdownMenuItem(value: UserRole.admin.name, child: Text('Admin')),
+                        DropdownMenuItem(value: UserRole.customer.name, child: Text('Customer')),
+                        DropdownMenuItem(value: UserRole.cashier.name, child: Text('Cashier')),
+                      ],
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedRole = value ?? UserRole.customer.name;
+                        });
+                      },
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 30),
                 // Login button
                 SizedBox(
@@ -274,6 +300,7 @@ class _LoginPageState extends State<LoginPage> {
 
     final String email = _emailController.text.trim();
     final String password = _passwordController.text.trim();
+    final String role = _selectedRole;
 
     bool valid = true;
     if (email.isEmpty) {
@@ -300,10 +327,23 @@ class _LoginPageState extends State<LoginPage> {
     await _handleRememberMe(email);
 
     try {
-      User? user = await _auth.signInWithEmailAndPassword(email, password);
-      if (user != null) {
-        showToast(message: "User successfully signed in");
+      final result = await _auth.signInWithEmailAndPassword(email, password);
+      if (result != null && result['user'] != null) {
+        List<String> fetchedRoles = result['roles'] ?? ['customer'];
+        // If the selected role is not in the user's roles, show error
+        if (!fetchedRoles.contains(role)) {
+          showToast(message: "You do not have permission for this role. Please contact an admin.");
+          setState(() { _isSigning = false; });
+          return;
+        }
+        showToast(message: "User successfully signed in as $role");
+        // Store roles in shared preferences for later use
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setStringList('user_roles', fetchedRoles);
+        // Update UserProvider with the new roles
         if (mounted) {
+          final userProvider = Provider.of<UserProvider>(context, listen: false);
+          userProvider.setRoles(fetchedRoles);
           Navigator.pushNamed(context, "/home");
         }
       } else {

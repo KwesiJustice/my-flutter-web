@@ -1,18 +1,31 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:pos/database/db_helper.dart';
+// import 'package:pos/database/db_helper.dart';
 import 'package:pos/global/toast.dart';
 import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+// import 'package:get_it/get_it.dart';
+// import 'package:pos/services/auth_services.dart';
 
 class FirebaseAuthService {
+  /// Admin-only: Remove a role from another user
+  Future<void> removeRoleFromUser({required String userId, required String role}) async {
+    final userDoc = FirebaseFirestore.instance.collection('users').doc(userId);
+    await userDoc.set({
+      'roles': FieldValue.arrayRemove([role])
+    }, SetOptions(merge: true));
+  }
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  // final AuthService _authService = GetIt.instance<AuthService>();
+
+
 
   /// Stream to listen for authentication state changes
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
   /// Method to create a new user account with email and password
   Future<User?> signUpWithEmailAndPassword(
-      String email, String password, String username) async {
+      String email, String password, String username, {List<String>? roles}) async {
     try {
       // Step 1: Attempt to create a new user with provided email and password
       UserCredential credential = await _auth.createUserWithEmailAndPassword(
@@ -25,13 +38,14 @@ class FirebaseAuthService {
 
       // If user is created, update user data in Firestore
       if (user != null) {
-        // Assuming DatabaseService has been implemented to handle Firestore interactions
-        try {
-          await DatabaseService(uid: user.uid)
-              .updateProductData(username, 0, 100);
-        } catch (e) {
-          showToast(message: 'Failed to update user data: $e');
-        }
+        // Set roles array (default to ['customer'] if not provided)
+        final userRoles = roles ?? ['customer'];
+        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+          'username': username,
+          'email': email,
+          'roles': userRoles,
+          'createdAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
         // Send email verification
         await user.sendEmailVerification();
         showToast(message: 'Verification email sent. Please check your inbox.');
@@ -41,8 +55,6 @@ class FirebaseAuthService {
       return user;
     } on FirebaseAuthException catch (e) {
       // Handle Firebase-specific errors during account creation
-
-      // Step 4: Check if the email is already in use
       if (e.code == 'email-already-in-use') {
         showToast(message: 'The email address is already in use.');
       } else if (e.code == 'invalid-email') {
@@ -50,16 +62,16 @@ class FirebaseAuthService {
       } else if (e.code == 'weak-password') {
         showToast(message: 'The password is too weak.');
       } else {
-        showToast(message: 'An error occurred: ${e.message}');
+        showToast(message: 'An error occurred: ${e.message}');
       }
     }
-
     // Step 5: Return null if account creation fails due to any exception
     return null;
   }
 
   /// Method to sign in an existing user with email and password
-  Future<User?> signInWithEmailAndPassword(
+  /// Returns a map with user and role if successful, or null if failed.
+  Future<Map<String, dynamic>?> signInWithEmailAndPassword(
       String email, String password) async {
     try {
       // Step 1: Attempt to sign in with provided email and password
@@ -68,14 +80,20 @@ class FirebaseAuthService {
         password: password,
       );
 
-      // Step 2: Return the signed-in User object if successful
       User? user = credential.user;
-      // Removed email verification check to allow login regardless of verification status
-      return user;
+      if (user != null) {
+        // Fetch user roles from Firestore
+        final userDoc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+        List<String> roles = ['customer'];
+        if (userDoc.exists && userDoc.data() != null && userDoc.data()!.containsKey('roles')) {
+          final docRoles = userDoc['roles'];
+          if (docRoles is List) {
+            roles = List<String>.from(docRoles);
+          }
+        }
+        return {'user': user, 'roles': roles};
+      }
     } on FirebaseAuthException catch (e) {
-      // Handle Firebase-specific errors during sign-in
-
-      // Step 3: Check for specific errors like user-not-found or wrong-password
       if (e.code == 'user-not-found' || e.code == 'wrong-password') {
         showToast(message: 'Invalid email or password.');
       } else if (e.code == 'too-many-requests') {
@@ -84,9 +102,15 @@ class FirebaseAuthService {
         showToast(message: 'An error occurred: ${e.message}');
       }
     }
-
-    // Step 4: Return null if sign-in fails due to any exception
     return null;
+  }
+
+  /// Admin-only: Add a role to another user
+  Future<void> addRoleToUser({required String userId, required String role}) async {
+    final userDoc = FirebaseFirestore.instance.collection('users').doc(userId);
+    await userDoc.set({
+      'roles': FieldValue.arrayUnion([role])
+    }, SetOptions(merge: true));
   }
 
   /// Method to sign out the current user

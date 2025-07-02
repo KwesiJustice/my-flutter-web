@@ -1,12 +1,11 @@
-/*
- import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:logger/logger.dart'; // Add this package to your project
+import 'package:logger/logger.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final GoogleSignIn _googleSignIn = GoogleSignIn();
-  final Logger _logger = Logger(); // Create a logger instance
+  final Logger _logger = Logger();
 
   // Sign in with email and password
   // NOTE: Always show user feedback in the UI after calling this method.
@@ -62,4 +61,4 @@ class AuthService {
       _logger.e("Error signing out: $e"); // Log the error
     }
   }
-} */
+}

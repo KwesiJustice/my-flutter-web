@@ -45,13 +45,13 @@ class AppColor {
       ? ColorScheme.dark(
           primary: mainColor,
           secondary: green,
-          background: backgroundColor,
+          surface: backgroundColor,
           error: errorColor,
         )
       : ColorScheme.light(
           primary: mainColor,
           secondary: green,
-          background: backgroundColor,
+          surface: backgroundColor,
           error: errorColor,
         );
 }

@@ -14,8 +14,6 @@ class AppTheme {
         onSecondary: Colors.black,
         error: Color(0xFFCF6679),
         onError: Colors.black,
-        background: Color(0xFF121212), // HCI recommended dark bg
-        onBackground: Colors.white,
         surface: Color(0xFF1E1E1E),
         onSurface: Colors.white,
       ),
@@ -70,8 +68,6 @@ class AppTheme {
         onSecondary: Colors.white,
         error: Color(0xFFB00020),
         onError: Colors.white,
-        background: Color(0xFFF5F5F5),
-        onBackground: Colors.black,
         surface: Colors.white,
         onSurface: Colors.black,
       ),

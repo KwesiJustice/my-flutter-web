@@ -55,11 +55,11 @@ class EditProductScreenState extends State<EditProductScreen> {
         'price': price,
         'quantity': quantity,
       });
-      if (mounted) {
-        _showMessage("Product updated successfully", success: true);
-        await Future.delayed(const Duration(seconds: 1));
-        Navigator.pop(context, true);
-      }
+      if (!mounted) return;
+      _showMessage("Product updated successfully", success: true);
+      await Future.delayed(const Duration(seconds: 1));
+      if (!mounted) return;
+      Navigator.pop(context, true);
     } catch (e) {
       _showMessage("Failed to update product: $e");
     } finally {

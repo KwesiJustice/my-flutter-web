@@ -5,7 +5,7 @@ import 'package:pos/provider/cart_provider.dart';
 import 'package:pos/models/inventory_model.dart';
 import 'package:pos/models/cart_model.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/services.dart';
+// import 'package:flutter/services.dart';
 
 /// QRScannerScreen allows batch scanning of multiple QR codes in succession.
 class QRScannerScreen extends StatefulWidget {
@@ -27,7 +27,7 @@ class QRScannerScreenState extends State<QRScannerScreen> {
   final Set<String> _scannedCodes = {};
   String _scanMessage = "Scan QR Codes (Batch Mode)";
   bool _isFlashOn = false;
-  bool _isLoading = false;
+  final bool _isLoading = false;
   String? _errorMessage;
   final TextEditingController _manualEntryController = TextEditingController();
 
@@ -57,27 +57,29 @@ class QRScannerScreenState extends State<QRScannerScreen> {
         .get();
     if (query.docs.isEmpty) {
       // Try by document ID
-      final doc = await FirebaseFirestore.instance.collection('inventory').doc(code).get();
-      if (doc.exists) {
-        final data = doc.data()!;
-        final item = InventoryItem(
-          id: doc.id,
-          name: data['name'],
-          price: (data['price'] as num).toDouble(),
-          quantity: 1,
-          uniqueCode: data['uniqueCode'],
-        );
-        cartProvider.addProductToCart(CartModel(
-          id: item.id,
-          name: item.name,
-          price: item.price,
-          quantity: 1,
-        ));
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Added ${item.name} to cart.')),
-        );
-        return;
-      }
+    final doc = await FirebaseFirestore.instance.collection('inventory').doc(code).get();
+    if (!mounted) return;
+    if (doc.exists) {
+      final data = doc.data()!;
+      final item = InventoryItem(
+        id: doc.id,
+        name: data['name'],
+        price: (data['price'] as num).toDouble(),
+        quantity: 1,
+        uniqueCode: data['uniqueCode'],
+      );
+      cartProvider.addProductToCart(CartModel(
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        quantity: 1,
+      ));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Added ${item.name} to cart.')),
+      );
+      return;
+    }
     } else {
       final doc = query.docs.first;
       final data = doc.data();
@@ -94,11 +96,13 @@ class QRScannerScreenState extends State<QRScannerScreen> {
         price: item.price,
         quantity: 1,
       ));
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Added ${item.name} to cart.')),
       );
       return;
     }
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Item not found in inventory.')),
     );

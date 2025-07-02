@@ -1,23 +1,22 @@
-import 'package:get/get.dart';
+import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:pos/models/inventory_model.dart';
 
-class InventoryController extends GetxController {
-  var items = <InventoryItem>[].obs;
-  var loading = true.obs;
+class InventoryController extends ChangeNotifier {
+  List<InventoryItem> items = [];
+  bool loading = false;
 
-  @override
-  void onInit() {
-    super.onInit();
+  InventoryController() {
     fetchItems();
   }
 
   /// Fetches inventory items from Firestore and updates the local list.
-  void fetchItems() async {
-    loading(true);
+  Future<void> fetchItems() async {
+    loading = true;
+    notifyListeners();
     try {
       var result = await FirebaseFirestore.instance.collection('inventory').get();
-      items(result.docs.map((doc) {
+      items = result.docs.map((doc) {
         final data = doc.data();
         return InventoryItem(
           id: data['id'],
@@ -26,9 +25,11 @@ class InventoryController extends GetxController {
           quantity: data['quantity'],
           uniqueCode: data['uniqueCode'],
         );
-      }).toList());
+      }).toList();
+      notifyListeners();
     } finally {
-      loading(false);
+      loading = false;
+      notifyListeners();
     }
   }
 
@@ -42,7 +43,7 @@ class InventoryController extends GetxController {
       'quantity': item.quantity,
       'uniqueCode': item.uniqueCode,
     });
-    fetchItems();
+    await fetchItems();
   }
 
   /// Updates an existing inventory item in Firestore.
@@ -55,14 +56,14 @@ class InventoryController extends GetxController {
       'quantity': item.quantity,
       'uniqueCode': item.uniqueCode,
     });
-    fetchItems();
+    await fetchItems();
   }
 
   /// Deletes an inventory item from Firestore.
   /// NOTE: Always show user feedback in the UI after calling this method.
   Future<void> deleteItem(String docId) async {
     await FirebaseFirestore.instance.collection('inventory').doc(docId).delete();
-    fetchItems();
+    await fetchItems();
   }
 }
 

@@ -64,7 +64,7 @@ class _ForgotPasswordState extends State<ForgotPassword> {
               ),
               child: Container(
                 decoration: BoxDecoration(
-                  color: Theme.of(context).dialogBackgroundColor,
+                  color: Theme.of(context).dialogTheme.backgroundColor,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 padding: const EdgeInsets.all(20),

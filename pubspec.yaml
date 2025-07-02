@@ -28,6 +28,10 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  collection: ^1.18.0
+  intl: 0.20.2
+  js: ^0.7.2
+  uuid: ^4.3.3
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
@@ -37,7 +41,6 @@ dependencies:
   firebase_core: ^3.10.0
   cloud_firestore: ^5.6.1
   firebase_auth: ^5.4.0
-  
   qr_flutter: ^4.1.0
   pdf: ^3.11.1
   provider: ^6.1.2 
@@ -58,17 +61,18 @@ dependencies:
   printing: ^5.14.0
   webview_flutter: ^4.10.0
   flutter_dotenv: ^5.2.1
-  webview_flutter_wkwebview: ^3.17.0
+  get_it: ^7.6.7
+  flutter_gen: ^5.4.0
   google_fonts: ^4.0.4
   device_preview: ^1.2.0
   http: ^0.13.5
   mobile_scanner: ^7.0.1
   flutter_inappwebview: ^5.7.2+3
-  qr_code_scanner: ^1.0.1
   flutter_local_notifications: ^18.0.1
   gallery_saver: ^2.3.2
   confetti: ^0.7.0
   firebase_crashlytics: ^4.3.7
+  firebase_remote_config: ^5.4.6
 
 
 

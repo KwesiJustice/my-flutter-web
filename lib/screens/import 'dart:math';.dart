@@ -1,3 +1,4 @@
+// filepath: /Users/pc/Documents/Documents(files)/pos/lib/screens/import_dart_math.dart
 import 'dart:math';
 import 'dart:io' show File;
 import 'package:share_plus/share_plus.dart';
@@ -19,7 +20,7 @@ import 'package:printing/printing.dart';
 import 'package:gallery_saver/gallery_saver.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 // Only import dart:html on web
-// ignore: avoid_web_libraries_in_flutter
+// ignore: avoid_web_libraries_in_flutter, deprecated_member_use
 import 'dart:html' as html;
 import 'package:firebase_auth/firebase_auth.dart';
 // import 'package:pos/widgets/confetti_widget.dart';

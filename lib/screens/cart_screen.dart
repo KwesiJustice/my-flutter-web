@@ -214,12 +214,12 @@ class CartScreenState extends State<CartScreen> {
           final now = DateTime.now();
           final newTotalPurchases = userStats.totalPurchases + 1;
           final newTotalAmountSpent = userStats.totalAmountSpent + _totalAmount;
-          final newTotalItemsPurchased = userStats.totalItemsPurchased + cartItems.fold(0, (sum, item) => sum + item.quantity);
+          final newTotalItemsPurchased = userStats.totalItemsPurchased + cartItems.fold(0, (s, item) => s + item.quantity);
           final newRecentPurchases = List<RecentPurchase>.from(userStats.recentPurchases);
           newRecentPurchases.insert(0, RecentPurchase(
             date: now,
             amount: _totalAmount,
-            items: cartItems.fold(0, (sum, item) => sum + item.quantity),
+            items: cartItems.fold(0, (s, item) => s + item.quantity),
             products: cartItems.map((e) => e.id).toList(),
           ));
           if (newRecentPurchases.length > 5) newRecentPurchases.length = 5;
@@ -341,7 +341,7 @@ class CartScreenState extends State<CartScreen> {
                   style: pw.TextStyle(
                       fontSize: 24, fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 16),
-              pw.Text("Date: "+DateTime.now().toString()),
+              pw.Text("Date: ${DateTime.now()}"),
               pw.Text("Payment Method: $_selectedPaymentMethod"),
               pw.Divider(),
               pw.Text("Items:",
