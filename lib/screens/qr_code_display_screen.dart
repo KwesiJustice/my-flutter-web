@@ -1,13 +1,13 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
-import 'dart:ui' as ui;
 
 class QRCodeDisplayScreen extends StatefulWidget {
-  final List<String> scannedQRCodes;
 
   const QRCodeDisplayScreen({super.key, required this.scannedQRCodes});
+  final List<String> scannedQRCodes;
 
   @override
   State<QRCodeDisplayScreen> createState() => _QRCodeDisplayScreenState();
@@ -16,9 +16,17 @@ class QRCodeDisplayScreen extends StatefulWidget {
 class _QRCodeDisplayScreenState extends State<QRCodeDisplayScreen> {
   bool _isGrid = false;
   String _search = '';
-  List<String> get _filteredCodes => widget.scannedQRCodes
+  Timer? _debounce;
+  late List<String> _codes;
+  List<String> get _filteredCodes => _codes
       .where((code) => code.toLowerCase().contains(_search.toLowerCase()))
       .toList();
+
+  @override
+  void initState() {
+    super.initState();
+    _codes = List<String>.from(widget.scannedQRCodes);
+  }
 
   Future<void> _copyCode(String code) async {
     await Clipboard.setData(ClipboardData(text: code));
@@ -36,34 +44,25 @@ class _QRCodeDisplayScreenState extends State<QRCodeDisplayScreen> {
     try {
       final qrValidationResult = QrValidator.validate(
         data: code,
-        version: QrVersions.auto,
-        errorCorrectionLevel: QrErrorCorrectLevel.L,
       );
       if (qrValidationResult.status == QrValidationStatus.valid) {
         final painter = QrPainter.withQr(
           qr: qrValidationResult.qrCode!,
-          eyeStyle: const QrEyeStyle(
-            eyeShape: QrEyeShape.square,
-            color: Color(0xFF000000),
-          ),
-          dataModuleStyle: const QrDataModuleStyle(
-            dataModuleShape: QrDataModuleShape.square,
-            color: Color(0xFF000000),
-          ),
           gapless: true,
         );
-        final picData = await painter.toImageData(600, format: ui.ImageByteFormat.png);
+        final picData = await painter.toImageData(600);
         if (!mounted) return;
         if (picData != null) {
+          // Share as file (since saving to gallery is not implemented here)
           await Share.shareXFiles([
-            XFile.fromData(picData.buffer.asUint8List(), name: 'qr_code.png', mimeType: 'image/png'),
+            XFile.fromData(picData.buffer.asUint8List(), name: 'qr_code.png', mimeType: 'image/png')
           ], text: code);
         }
       }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to save/share QR image: $e')),
+        SnackBar(content: Text('Failed to share QR image: $e')),
       );
     }
   }
@@ -77,10 +76,12 @@ class _QRCodeDisplayScreenState extends State<QRCodeDisplayScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              QrImageView(
-                data: code,
-                version: QrVersions.auto,
-                size: 300.0,
+              Semantics(
+                label: 'Large QR code image',
+                child: QrImageView(
+                  data: code,
+                  size: 300.0,
+                ),
               ),
               const SizedBox(height: 16),
               SelectableText(code, style: const TextStyle(fontSize: 14)),
@@ -100,7 +101,7 @@ class _QRCodeDisplayScreenState extends State<QRCodeDisplayScreen> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.save),
-                    tooltip: 'Save QR Image',
+                    tooltip: 'Share QR Image',
                     onPressed: () => _saveQrImage(code),
                   ),
                 ],
@@ -112,10 +113,40 @@ class _QRCodeDisplayScreenState extends State<QRCodeDisplayScreen> {
     );
   }
 
-  void _removeCode(int index) {
-    setState(() {
-      widget.scannedQRCodes.removeAt(index);
-    });
+  void _removeCode(int index) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove QR Code'),
+        content: const Text('Are you sure you want to remove this QR code?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true) {
+      setState(() {
+        _codes.removeAt(index);
+      });
+      if (_filteredCodes.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('All QR codes removed.')),
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
   }
 
   @override
@@ -123,7 +154,7 @@ class _QRCodeDisplayScreenState extends State<QRCodeDisplayScreen> {
     final codes = _filteredCodes;
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Scanned QR Codes"),
+        title: const Text('Scanned QR Codes'),
         actions: [
           IconButton(
             icon: Icon(_isGrid ? Icons.view_list : Icons.grid_view),
@@ -133,10 +164,10 @@ class _QRCodeDisplayScreenState extends State<QRCodeDisplayScreen> {
         ],
       ),
       body: codes.isEmpty
-          ? Center(
+          ? const Center(
               child: Text(
                 'No QR Codes Scanned',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
             )
           : Column(
@@ -149,7 +180,12 @@ class _QRCodeDisplayScreenState extends State<QRCodeDisplayScreen> {
                       prefixIcon: Icon(Icons.search),
                       border: OutlineInputBorder(),
                     ),
-                    onChanged: (v) => setState(() => _search = v),
+                    onChanged: (v) {
+                      if (_debounce?.isActive ?? false) _debounce!.cancel();
+                      _debounce = Timer(const Duration(milliseconds: 300), () {
+                        setState(() => _search = v);
+                      });
+                    },
                   ),
                 ),
                 Expanded(
@@ -171,12 +207,14 @@ class _QRCodeDisplayScreenState extends State<QRCodeDisplayScreen> {
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Text("QR Code ${index + 1}"),
+                                      Text('QR Code ${index + 1}'),
                                       const SizedBox(height: 10),
-                                      QrImageView(
-                                        data: code,
-                                        version: QrVersions.auto,
-                                        size: 120.0,
+                                      Semantics(
+                                        label: 'QR code image',
+                                        child: QrImageView(
+                                          data: code,
+                                          size: 120.0,
+                                        ),
                                       ),
                                       const SizedBox(height: 10),
                                       SelectableText(code, style: const TextStyle(fontSize: 12, color: Colors.grey)),
@@ -195,7 +233,7 @@ class _QRCodeDisplayScreenState extends State<QRCodeDisplayScreen> {
                                           ),
                                           IconButton(
                                             icon: const Icon(Icons.save),
-                                            tooltip: 'Save QR Image',
+                                            tooltip: 'Share QR Image',
                                             onPressed: () => _saveQrImage(code),
                                           ),
                                           IconButton(
@@ -224,12 +262,14 @@ class _QRCodeDisplayScreenState extends State<QRCodeDisplayScreen> {
                                   padding: const EdgeInsets.all(8.0),
                                   child: Column(
                                     children: [
-                                      Text("QR Code ${index + 1}"),
+                                      Text('QR Code ${index + 1}'),
                                       const SizedBox(height: 10),
-                                      QrImageView(
-                                        data: code,
-                                        version: QrVersions.auto,
-                                        size: 200.0,
+                                      Semantics(
+                                        label: 'QR code image',
+                                        child: QrImageView(
+                                          data: code,
+                                          size: 200.0,
+                                        ),
                                       ),
                                       const SizedBox(height: 10),
                                       SelectableText(code, style: const TextStyle(fontSize: 12, color: Colors.grey)),
@@ -248,7 +288,7 @@ class _QRCodeDisplayScreenState extends State<QRCodeDisplayScreen> {
                                           ),
                                           IconButton(
                                             icon: const Icon(Icons.save),
-                                            tooltip: 'Save QR Image',
+                                            tooltip: 'Share QR Image',
                                             onPressed: () => _saveQrImage(code),
                                           ),
                                           IconButton(

@@ -1,8 +1,4 @@
 class Item {
-  final int id;
-  final String name;
-  final double price;
-  final int quantity;
 
   Item({
     required this.id,
@@ -22,7 +18,7 @@ class Item {
       } else if (json['id'] is String) {
         id = int.tryParse(json['id']) ?? 0;
       }
-      String name = json['name']?.toString() ?? 'Unnamed';
+      final String name = json['name']?.toString() ?? 'Unnamed';
       double price = 0.0;
       if (json['price'] is num) {
         price = (json['price'] as num).toDouble();
@@ -45,6 +41,10 @@ class Item {
       throw FormatException('Failed to parse Item: $e');
     }
   }
+  final int id;
+  final String name;
+  final double price;
+  final int quantity;
 
   Map<String, dynamic> toJson() {
     return {

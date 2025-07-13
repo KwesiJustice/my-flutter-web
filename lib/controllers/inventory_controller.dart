@@ -1,21 +1,21 @@
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
 import 'package:pos/models/inventory_model.dart';
 
 class InventoryController extends ChangeNotifier {
-  List<InventoryItem> items = [];
-  bool loading = false;
 
   InventoryController() {
     fetchItems();
   }
+  List<InventoryItem> items = [];
+  bool loading = false;
 
   /// Fetches inventory items from Firestore and updates the local list.
   Future<void> fetchItems() async {
     loading = true;
     notifyListeners();
     try {
-      var result = await FirebaseFirestore.instance.collection('inventory').get();
+      final result = await FirebaseFirestore.instance.collection('inventory').get();
       items = result.docs.map((doc) {
         final data = doc.data();
         return InventoryItem(

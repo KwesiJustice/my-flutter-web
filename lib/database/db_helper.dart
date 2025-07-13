@@ -1,11 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart';
 
 /// Exception thrown when a database operation fails.
 class DatabaseException implements Exception {
-  final String message;
   DatabaseException(this.message);
+  final String message;
   @override
   String toString() => 'DatabaseException: $message';
 }
@@ -13,11 +13,6 @@ class DatabaseException implements Exception {
 /// Transaction model class to structure transaction details
 @immutable
 class Transaction {
-  final String transactionId;
-  final String paymentMethod;
-  final double amount;
-  final DateTime timestamp;
-  final List<Map<String, dynamic>> products;
 
   const Transaction({
     required this.transactionId,
@@ -26,6 +21,26 @@ class Transaction {
     required this.timestamp,
     required this.products,
   });
+
+  /// Creates a transaction from a Firestore map.
+  factory Transaction.fromMap(Map<String, dynamic> map) {
+    return Transaction(
+      transactionId: map['transactionId'] as String,
+      paymentMethod: map['paymentMethod'] as String,
+      amount: (map['amount'] as num).toDouble(),
+      timestamp: (map['timestamp'] is Timestamp)
+          ? (map['timestamp'] as Timestamp).toDate()
+          : DateTime.parse(map['timestamp'].toString()),
+      products: List<Map<String, dynamic>>.from(
+        (map['products'] as List).map((e) => Map<String, dynamic>.from(e)),
+      ),
+    );
+  }
+  final String transactionId;
+  final String paymentMethod;
+  final double amount;
+  final DateTime timestamp;
+  final List<Map<String, dynamic>> products;
 
   /// Returns a copy of this transaction with the given fields replaced.
   Transaction copyWith({
@@ -53,21 +68,6 @@ class Transaction {
       'timestamp': Timestamp.fromDate(timestamp),
       'products': products,
     };
-  }
-
-  /// Creates a transaction from a Firestore map.
-  factory Transaction.fromMap(Map<String, dynamic> map) {
-    return Transaction(
-      transactionId: map['transactionId'] as String,
-      paymentMethod: map['paymentMethod'] as String,
-      amount: (map['amount'] as num).toDouble(),
-      timestamp: (map['timestamp'] is Timestamp)
-          ? (map['timestamp'] as Timestamp).toDate()
-          : DateTime.parse(map['timestamp'].toString()),
-      products: List<Map<String, dynamic>>.from(
-        (map['products'] as List).map((e) => Map<String, dynamic>.from(e)),
-      ),
-    );
   }
 
   /// Validates the transaction fields.
@@ -105,8 +105,8 @@ class Transaction {
 
 /// Service class for Firestore database operations.
 class DatabaseService {
-  final String uid;
   DatabaseService({required this.uid});
+  final String uid;
 
   // Firestore collection references
   final CollectionReference pranaCollection =
@@ -123,11 +123,11 @@ class DatabaseService {
         'quantity': quantity,
       });
       if (kDebugMode) {
-        print("Product updated successfully.");
+        print('Product updated successfully.');
       }
     } catch (e) {
       if (kDebugMode) {
-        print("Error updating product: $e");
+        print('Error updating product: $e');
       }
       throw DatabaseException('Failed to update product: $e');
     }
@@ -138,11 +138,11 @@ class DatabaseService {
     try {
       await pranaCollection.add(productData);
       if (kDebugMode) {
-        print("Product added successfully.");
+        print('Product added successfully.');
       }
     } catch (e) {
       if (kDebugMode) {
-        print("Error adding product: $e");
+        print('Error adding product: $e');
       }
       rethrow;
     }
@@ -153,11 +153,11 @@ class DatabaseService {
     try {
       await pranaCollection.doc(docId).delete();
       if (kDebugMode) {
-        print("Product deleted successfully.");
+        print('Product deleted successfully.');
       }
     } catch (e) {
       if (kDebugMode) {
-        print("Error deleting product: $e");
+        print('Error deleting product: $e');
       }
       rethrow;
     }
@@ -170,7 +170,7 @@ class DatabaseService {
       return snapshot.docs.map((doc) => doc.data() as Map<String, dynamic>).toList();
     } catch (e) {
       if (kDebugMode) {
-        print("Error fetching products: $e");
+        print('Error fetching products: $e');
       }
       rethrow;
     }
@@ -187,11 +187,11 @@ class DatabaseService {
       }
       await batch.commit();
       if (kDebugMode) {
-        print("Batch update successful.");
+        print('Batch update successful.');
       }
     } catch (e) {
       if (kDebugMode) {
-        print("Error in batch update: $e");
+        print('Error in batch update: $e');
       }
       rethrow;
     }
@@ -207,11 +207,11 @@ class DatabaseService {
           .doc(transaction.transactionId)
           .set(transaction.toMap());
       if (kDebugMode) {
-        print("Transaction stored successfully.");
+        print('Transaction stored successfully.');
       }
     } catch (e) {
       if (kDebugMode) {
-        print("Error storing transaction: $e");
+        print('Error storing transaction: $e');
       }
       throw DatabaseException('Failed to store transaction: $e');
     }
@@ -227,7 +227,7 @@ class DatabaseService {
       return null;
     } catch (e) {
       if (kDebugMode) {
-        print("Error fetching transaction: $e");
+        print('Error fetching transaction: $e');
       }
       throw DatabaseException('Failed to fetch transaction: $e');
     }
@@ -236,7 +236,7 @@ class DatabaseService {
   /// Fetch all transactions (optionally limit or filter)
   Future<List<Transaction>> fetchAllTransactions({int? limit}) async {
     try {
-      QuerySnapshot snapshot = limit != null
+      final QuerySnapshot snapshot = limit != null
           ? await transactionsCollection.limit(limit).get()
           : await transactionsCollection.get();
       return snapshot.docs
@@ -244,7 +244,7 @@ class DatabaseService {
           .toList();
     } catch (e) {
       if (kDebugMode) {
-        print("Error fetching all transactions: $e");
+        print('Error fetching all transactions: $e');
       }
       throw DatabaseException('Failed to fetch all transactions: $e');
     }
@@ -255,11 +255,11 @@ class DatabaseService {
     try {
       await transactionsCollection.doc(transactionId).update(data);
       if (kDebugMode) {
-        print("Transaction updated successfully.");
+        print('Transaction updated successfully.');
       }
     } catch (e) {
       if (kDebugMode) {
-        print("Error updating transaction: $e");
+        print('Error updating transaction: $e');
       }
       throw DatabaseException('Failed to update transaction: $e');
     }
@@ -270,11 +270,11 @@ class DatabaseService {
     try {
       await transactionsCollection.doc(transactionId).delete();
       if (kDebugMode) {
-        print("Transaction deleted successfully.");
+        print('Transaction deleted successfully.');
       }
     } catch (e) {
       if (kDebugMode) {
-        print("Error deleting transaction: $e");
+        print('Error deleting transaction: $e');
       }
       throw DatabaseException('Failed to delete transaction: $e');
     }
@@ -282,7 +282,7 @@ class DatabaseService {
 
   /// Batch insert transactions
   Future<void> batchInsertTransactions(List<Transaction> transactions) async {
-    WriteBatch batch = FirebaseFirestore.instance.batch();
+    final WriteBatch batch = FirebaseFirestore.instance.batch();
     for (final t in transactions) {
       if (!Transaction.validate(t)) {
         throw DatabaseException('Invalid transaction in batch.');
@@ -293,11 +293,11 @@ class DatabaseService {
     try {
       await batch.commit();
       if (kDebugMode) {
-        print("Batch insert successful.");
+        print('Batch insert successful.');
       }
     } catch (e) {
       if (kDebugMode) {
-        print("Error in batch insert: $e");
+        print('Error in batch insert: $e');
       }
       throw DatabaseException('Failed batch insert: $e');
     }
@@ -305,7 +305,7 @@ class DatabaseService {
 
   /// Batch delete transactions by IDs
   Future<void> batchDeleteTransactions(List<String> transactionIds) async {
-    WriteBatch batch = FirebaseFirestore.instance.batch();
+    final WriteBatch batch = FirebaseFirestore.instance.batch();
     for (final id in transactionIds) {
       final docRef = transactionsCollection.doc(id);
       batch.delete(docRef);
@@ -313,11 +313,11 @@ class DatabaseService {
     try {
       await batch.commit();
       if (kDebugMode) {
-        print("Batch delete successful.");
+        print('Batch delete successful.');
       }
     } catch (e) {
       if (kDebugMode) {
-        print("Error in batch delete: $e");
+        print('Error in batch delete: $e');
       }
       throw DatabaseException('Failed batch delete: $e');
     }

@@ -30,14 +30,14 @@ class _PhoneAuthenticationState extends State<PhoneAuthentication> {
                 vertical: 10,
               ),
               child: Image.network(
-                "https://static.vecteezy.com/system/resources/thumbnails/010/829/986/small/phone-icon-in-trendy-flat-style-free-png.png",
+                'https://static.vecteezy.com/system/resources/thumbnails/010/829/986/small/phone-icon-in-trendy-flat-style-free-png.png',
                 height: 32,
                 color: Colors.white,
               ),
             ),
             const SizedBox(width: 10),
             const Text(
-              "Sign in with Phone",
+              'Sign in with Phone',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 20,
@@ -72,7 +72,7 @@ class _PhoneAuthenticationState extends State<PhoneAuthentication> {
                     children: [
                       const SizedBox(),
                       const Text(
-                        "Phone Authentication",
+                        'Phone Authentication',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 20,
@@ -92,8 +92,8 @@ class _PhoneAuthenticationState extends State<PhoneAuthentication> {
                     keyboardType: TextInputType.phone,
                     decoration: const InputDecoration(
                       border: OutlineInputBorder(),
-                      hintText: "+9771234567890",
-                      labelText: "Enter the Phone Number",
+                      hintText: '+9771234567890',
+                      labelText: 'Enter the Phone Number',
                     ),
                   ),
                   if (errorMessage != null) ...[
@@ -147,7 +147,7 @@ class _PhoneAuthenticationState extends State<PhoneAuthentication> {
                             );
                           },
                           child: const Text(
-                            "Send Code",
+                            'Send Code',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,

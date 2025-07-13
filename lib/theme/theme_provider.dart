@@ -4,6 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 enum AppThemeMode { system, light, dark }
 
 class ThemeProvider extends ChangeNotifier {
+
+  ThemeProvider() {
+    _loadTheme();
+  }
   AppThemeMode _themeMode = AppThemeMode.system;
   bool get isDarkMode {
     if (_themeMode == AppThemeMode.system) {
@@ -13,10 +17,6 @@ class ThemeProvider extends ChangeNotifier {
     return _themeMode == AppThemeMode.dark;
   }
   AppThemeMode get themeMode => _themeMode;
-
-  ThemeProvider() {
-    _loadTheme();
-  }
 
   void setThemeMode(AppThemeMode mode) {
     if (_themeMode == mode) return;

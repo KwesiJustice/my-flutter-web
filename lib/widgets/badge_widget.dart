@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 class BadgeWidget extends StatelessWidget {
+  const BadgeWidget({super.key, required this.label, required this.icon});
   final String label;
   final IconData icon;
-  const BadgeWidget({super.key, required this.label, required this.icon});
 
   @override
   Widget build(BuildContext context) {

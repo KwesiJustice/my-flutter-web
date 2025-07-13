@@ -28,58 +28,67 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
-  collection: ^1.18.0
-  intl: 0.20.2
-  js: ^0.7.2
-  uuid: ^4.3.3
+  collection: any
+  intl: any
+  uuid: any
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.8
-  fluttertoast: ^8.2.2
-  font_awesome_flutter: ^10.8.0
-  google_sign_in: ^6.1.0
-  firebase_core: ^3.10.0
-  cloud_firestore: ^5.6.1
-  firebase_auth: ^5.4.0
-  qr_flutter: ^4.1.0
-  pdf: ^3.11.1
-  provider: ^6.1.2 
-  flutter_bloc: ^9.0.0
-  firebase_storage: ^12.4.0
-  logger: ^2.5.0
-  get: ^4.6.6
-  path_provider: ^2.1.5
-  badges: ^3.1.1
-  sqflite: ^2.3.0
-  shared_preferences: ^2.2.2
-  path: ^1.9.0
-  share_plus: ^7.2.1
-  screenshot: ^3.0.0
-  barcode: ^2.2.8
-  flutter_paypal_checkout: ^1.0.1
-  shared_preferences_android: ^2.2.2
-  printing: ^5.14.0
-  webview_flutter: ^4.10.0
-  flutter_dotenv: ^5.2.1
-  get_it: ^7.6.7
-  flutter_gen: ^5.4.0
-  google_fonts: ^4.0.4
-  device_preview: ^1.2.0
-  http: ^0.13.5
-  mobile_scanner: ^7.0.1
-  flutter_inappwebview: ^5.7.2+3
-  flutter_local_notifications: ^18.0.1
-  gallery_saver: ^2.3.2
-  confetti: ^0.7.0
-  firebase_crashlytics: ^4.3.7
-  firebase_remote_config: ^5.4.6
+  cupertino_icons: any
+  fluttertoast: any
+  font_awesome_flutter: any
+  google_sign_in: any
+  firebase_core: any
+  cloud_firestore: any
+  firebase_auth: any
+  qr_flutter: any
+  pdf: any
+  provider: any
+  flutter_bloc: any
+  firebase_storage: any
+  logger: any
+  get: any
+  path_provider: any
+  badges: any
+  sqflite: any
+  shared_preferences: any
+  path: any
+  share_plus: any
+  screenshot: any
+  barcode: any
+  flutter_paypal_checkout: any
+  shared_preferences_android: any
+  printing: any
+  webview_flutter: any
+  flutter_dotenv: any
+  get_it: any
+  flutter_gen: any
+  google_fonts: any
+  device_preview: any
+  http: any
+  mobile_scanner: any
+  flutter_inappwebview: any
+  flutter_local_notifications: any
+  gallery_saver: any
+  confetti: any
+  firebase_crashlytics: any
+  firebase_remote_config: any
+  form_builder_validators: any
 
 
 
 
+  flutter_localizations:
+    sdk: flutter
+  local_auth: ^2.3.0
+  connectivity_plus: ^6.1.4
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  mockito: ^5.4.4
+  firebase_auth_mocks: ^0.14.2
+  fake_cloud_firestore: ^3.1.0
+  google_sign_in_mocks: ^0.3.0
+  bloc_test: ^10.0.0
     
 
   # The "flutter_lints" package below contains a set of recommended lints to

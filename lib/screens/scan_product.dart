@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:flutter/services.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:provider/provider.dart';
-import 'package:pos/provider/cart_provider.dart';
-
 import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:pos/models/cart_model.dart';
+import 'package:pos/provider/cart_provider.dart';
+import 'package:provider/provider.dart';
 
 
 class QRScannerScreen extends StatefulWidget {
@@ -145,7 +145,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Scan Product QR Code")),
+      appBar: AppBar(title: const Text('Scan Product QR Code')),
       body: Column(
         children: [
           Expanded(
@@ -157,7 +157,6 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                   child: MobileScanner(
                     controller: controller,
                     onDetect: _onDetect,
-                    fit: BoxFit.cover,
                   ),
                 ),
                 if (isLoading)
@@ -255,14 +254,13 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
             ),
           ),
           Expanded(
-            flex: 1,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Center(
                   child: isScanning
-                      ? const Text("QR Code scanned. Redirecting...", semanticsLabel: 'QR Code scanned. Redirecting...')
-                      : const Text("Scan a product QR code", semanticsLabel: 'Scan a product QR code'),
+                      ? const Text('QR Code scanned. Redirecting...', semanticsLabel: 'QR Code scanned. Redirecting...')
+                      : const Text('Scan a product QR code', semanticsLabel: 'Scan a product QR code'),
                 ),
                 if (scanHistory.isNotEmpty)
                   Padding(

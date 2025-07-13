@@ -42,13 +42,13 @@ class AppColor {
 
   /// Generate a ColorScheme for use in ThemeData
   static ColorScheme colorScheme({bool isDark = false}) => isDark
-      ? ColorScheme.dark(
+      ? const ColorScheme.dark(
           primary: mainColor,
           secondary: green,
           surface: backgroundColor,
           error: errorColor,
         )
-      : ColorScheme.light(
+      : const ColorScheme.light(
           primary: mainColor,
           secondary: green,
           surface: backgroundColor,

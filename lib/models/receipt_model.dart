@@ -1,17 +1,6 @@
 import 'package:flutter/material.dart';
 
 class ReceiptModel with ChangeNotifier {
-  String _orderId = '';
-  String _date = '';
-  String _paymentMethod = '';
-  double _totalAmount = 0.0;
-  List<ReceiptItem> _items = [];
-
-  String get orderId => _orderId;
-  String get date => _date;
-  String get paymentMethod => _paymentMethod;
-  double get totalAmount => _totalAmount;
-  List<ReceiptItem> get items => _items;
 
   ReceiptModel({
     String orderId = '',
@@ -26,6 +15,17 @@ class ReceiptModel with ChangeNotifier {
     _totalAmount = totalAmount;
     _items = items;
   }
+  String _orderId = '';
+  String _date = '';
+  String _paymentMethod = '';
+  double _totalAmount = 0.0;
+  List<ReceiptItem> _items = [];
+
+  String get orderId => _orderId;
+  String get date => _date;
+  String get paymentMethod => _paymentMethod;
+  double get totalAmount => _totalAmount;
+  List<ReceiptItem> get items => _items;
 
   void setOrderId(String orderId) {
     _orderId = orderId;
@@ -77,9 +77,6 @@ class ReceiptModel with ChangeNotifier {
 }
 
 class ReceiptItem {
-  String itemName = '';
-  int quantity = 0;
-  double price = 0.0;
 
   ReceiptItem(
       {required String itemName,
@@ -89,6 +86,9 @@ class ReceiptItem {
     quantity = quantity;
     price = price;
   }
+  String itemName = '';
+  int quantity = 0;
+  double price = 0.0;
 
   @override
   String toString() {

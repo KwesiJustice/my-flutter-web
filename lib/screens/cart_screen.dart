@@ -1,17 +1,18 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:provider/provider.dart';
-import 'package:pos/provider/cart_provider.dart';
 import 'package:pos/models/cart_model.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:pos/services/user_stats_service.dart';
 import 'package:pos/models/user_stats_model.dart';
+import 'package:pos/provider/cart_provider.dart';
+import 'package:pos/provider/user_provider.dart';
+import 'package:pos/services/user_stats_service.dart';
+import 'package:printing/printing.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -20,14 +21,77 @@ class CartScreen extends StatefulWidget {
 }
 
 class CartScreenState extends State<CartScreen> {
+  // Show a success dialog
+  void _showSuccessDialog(String message) {
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Success'),
+        content: Text(message),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Show an error dialog
+  void _showErrorDialog(String message) {
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Error'),
+        content: Text(message),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
   String? _selectedPaymentMethod;
   double _totalAmount = 0.0;
   double? amountReceived;
   double? balance;
+  TextEditingController searchController = TextEditingController();
+  List<CartModel> filteredItems = [];
+  @override
+  void initState() {
+    super.initState();
+    _calculateTotal();
+    _loadLastPaymentMethod();
+  }
+
+  Future<void> _loadLastPaymentMethod() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _selectedPaymentMethod = prefs.getString('lastPaymentMethod');
+    });
+  }
+
+  Future<void> _saveLastPaymentMethod(String? method) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (method != null) {
+      await prefs.setString('lastPaymentMethod', method);
+    }
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
 
   void _updateItemQuantity(CartModel item, int quantityChange) {
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
-    int newQty = item.quantity + quantityChange;
+    final int newQty = item.quantity + quantityChange;
     if (newQty > 0) {
       cartProvider.removeProductFromCart(item.id);
       cartProvider.addProductToCart(CartModel(
@@ -39,7 +103,7 @@ class CartScreenState extends State<CartScreen> {
       _calculateTotal();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Quantity cannot be less than 1")),
+        const SnackBar(content: Text('Quantity cannot be less than 1')),
       );
     }
   }
@@ -48,7 +112,7 @@ class CartScreenState extends State<CartScreen> {
     Provider.of<CartProvider>(context, listen: false).removeProductFromCart(item.id);
     _calculateTotal();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("${item.name} removed from cart")),
+      SnackBar(content: Text('${item.name} removed from cart')),
     );
   }
 
@@ -59,29 +123,59 @@ class CartScreenState extends State<CartScreen> {
     });
   }
 
+  void _showLoadingDialog([String? message]) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        content: Row(
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(width: 16),
+            Expanded(child: Text(message ?? 'Processing...')),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _hideLoadingDialog() {
+    if (Navigator.of(context, rootNavigator: true).canPop()) {
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+  }
+
   Future<bool> _handleCashPayment() async {
+    final controller = TextEditingController();
     return await showDialog<bool>(
       context: context,
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
-              title: const Text("Cash Payment"),
+              title: const Text('Cash Payment'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text("Total amount to be paid: \$${_totalAmount.toStringAsFixed(2)}"),
+                  Text('Total amount to be paid: \$${_totalAmount.toStringAsFixed(2)}'),
                   const SizedBox(height: 16),
                   TextField(
-                    keyboardType: TextInputType.number,
+                    controller: controller,
+                    autofocus: true,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(
-                      labelText: "Enter amount received",
+                      labelText: 'Enter amount received',
                       border: OutlineInputBorder(),
                     ),
                     onChanged: (value) {
                       setState(() {
-                        amountReceived = double.tryParse(value);
-                        balance = (amountReceived ?? 0) - _totalAmount;
+                        if (value.isEmpty || double.tryParse(value) == null) {
+                          amountReceived = null;
+                          balance = null;
+                        } else {
+                          amountReceived = double.tryParse(value);
+                          balance = (amountReceived ?? 0) - _totalAmount;
+                        }
                       });
                     },
                   ),
@@ -89,8 +183,8 @@ class CartScreenState extends State<CartScreen> {
                   if (balance != null)
                     Text(
                       balance! >= 0
-                          ? "Change to return: \$${balance!.toStringAsFixed(2)}"
-                          : "Insufficient amount received.",
+                          ? 'Change to return: \$${balance!.toStringAsFixed(2)}'
+                          : 'Insufficient amount received.',
                       style: TextStyle(
                         color: balance! >= 0 ? Colors.green : Colors.red,
                       ),
@@ -100,7 +194,7 @@ class CartScreenState extends State<CartScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(false),
-                  child: const Text("Cancel"),
+                  child: const Text('Cancel'),
                 ),
                 ElevatedButton(
                   onPressed: () {
@@ -109,11 +203,11 @@ class CartScreenState extends State<CartScreen> {
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                            content: Text("Amount received is insufficient")),
+                            content: Text('Amount received is insufficient')),
                       );
                     }
                   },
-                  child: const Text("Confirm"),
+                  child: const Text('Confirm'),
                 ),
               ],
             );
@@ -126,33 +220,56 @@ class CartScreenState extends State<CartScreen> {
   Future<void> _checkout() async {
     if (_selectedPaymentMethod == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please select a payment method")),
+        const SnackBar(content: Text('Please select a payment method')),
       );
       return;
     }
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
     final cartItems = cartProvider.cartItems;
+    if (cartItems.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cart is empty. Add items before checkout.')),
+      );
+      return;
+    }
+    // Check for insufficient stock before proceeding
+    bool hasInsufficientStock = false;
+    for (var item in cartItems) {
+      final productRef = FirebaseFirestore.instance.collection('products').doc(item.id);
+      final productSnapshot = await productRef.get();
+      if (!productSnapshot.exists || (productSnapshot['quantity'] as int) < item.quantity) {
+        hasInsufficientStock = true;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Insufficient stock for ${item.name}')),
+        );
+        break;
+      }
+    }
+    if (hasInsufficientStock) return;
     try {
-      if (_selectedPaymentMethod == "Cash") {
-        bool isConfirmed = await _handleCashPayment();
+      _showLoadingDialog('Processing payment...');
+      if (_selectedPaymentMethod == 'Cash') {
+        final bool isConfirmed = await _handleCashPayment();
         if (isConfirmed) {
-          await _processPayment("Cash", cartItems);
+          await _processPayment('Cash', cartItems);
           await _generateReceipt(cartItems);
           cartProvider.clearCart();
           _calculateTotal();
+          _showSuccessDialog('Cash payment completed successfully!');
         }
       } else {
         await _processPayment(_selectedPaymentMethod!, cartItems);
         await _generateReceipt(cartItems);
         cartProvider.clearCart();
         _calculateTotal();
+        _showSuccessDialog('${_selectedPaymentMethod!} payment completed successfully!');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Payment processing failed: $e")),
-        );
+        _showErrorDialog('Payment processing failed: $e');
       }
+    } finally {
+      _hideLoadingDialog();
     }
   }
 
@@ -192,24 +309,7 @@ class CartScreenState extends State<CartScreen> {
         if (user != null) {
           final userId = user.uid;
           final userStatsService = UserStatsService();
-          final userStats = await userStatsService.fetchUserStats(userId) ?? UserStats(
-            registrationDate: DateTime.now(),
-            totalPurchases: 0,
-            totalAmountSpent: 0.0,
-            mostFrequentProducts: [],
-            lastPurchaseDate: null,
-            averagePurchaseValue: 0.0,
-            totalItemsPurchased: 0,
-            visitFrequency: '',
-            loyaltyPoints: 0,
-            favoriteCategories: [],
-            favoriteBrands: [],
-            cartAbandonmentRate: 0.0,
-            averageTimeBetweenPurchasesDays: 0.0,
-            preferredPaymentMethod: paymentMethod,
-            recentPurchases: [],
-            feedback: [],
-          );
+  final userStats = await userStatsService.fetchOrCreateUserStats(userId);
           // Update stats fields
           final now = DateTime.now();
           final newTotalPurchases = userStats.totalPurchases + 1;
@@ -272,15 +372,12 @@ class CartScreenState extends State<CartScreen> {
         // --- END USER STATS UPDATE ---
       });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("$paymentMethod payment completed successfully!")),
-        );
-        Navigator.pop(context);
+        await _saveLastPaymentMethod(paymentMethod);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Failed to process payment: $e")),
+          SnackBar(content: Text('Failed to process payment: $e')),
         );
       }
     }
@@ -288,45 +385,73 @@ class CartScreenState extends State<CartScreen> {
 
   Future<void> _saveCartForLater() async {
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    String cartJson = json.encode(cartProvider.cartItems.map((item) => {
-      'id': item.id,
-      'name': item.name,
-      'price': item.price,
-      'quantity': item.quantity,
-    }).toList());
-    await prefs.setString('savedCart', cartJson);
-    cartProvider.clearCart();
-    _calculateTotal();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Cart saved for later and cleared")),
-      );
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Save Cart for Later'),
+        content: const Text('Are you sure you want to save and clear the cart?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirm')),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    try {
+      _showLoadingDialog('Saving cart...');
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final String cartJson = json.encode(cartProvider.cartItems.map((item) => {
+        'id': item.id,
+        'name': item.name,
+        'price': item.price,
+        'quantity': item.quantity,
+      }).toList());
+      await prefs.setString('savedCart', cartJson);
+      cartProvider.clearCart();
+      _calculateTotal();
+      if (mounted) {
+        _showSuccessDialog('Cart saved for later and cleared');
+      }
+    } catch (e) {
+      if (mounted) {
+        _showErrorDialog('Failed to save cart: $e');
+      }
+    } finally {
+      _hideLoadingDialog();
     }
   }
 
   Future<void> _loadSavedCart() async {
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? savedCart = prefs.getString('savedCart');
-    if (savedCart != null) {
-      List<dynamic> cart = json.decode(savedCart);
-      cartProvider.clearCart();
-      for (var item in cart) {
-        cartProvider.addProductToCart(CartModel(
-          id: item['id'],
-          name: item['name'],
-          price: (item['price'] as num).toDouble(),
-          quantity: item['quantity'],
-        ));
+    // Move dialog helpers above this method to avoid reference before declaration error
+    try {
+      _showLoadingDialog('Loading saved cart...');
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final String? savedCart = prefs.getString('savedCart');
+      if (savedCart != null) {
+        final List<dynamic> cart = json.decode(savedCart);
+        cartProvider.clearCart();
+        for (var item in cart) {
+          cartProvider.addProductToCart(CartModel(
+            id: item['id'],
+            name: item['name'],
+            price: (item['price'] as num).toDouble(),
+            quantity: item['quantity'],
+          ));
+        }
+        _calculateTotal();
+        if (mounted) {
+          _showSuccessDialog('Saved cart loaded');
+        }
       }
-      _calculateTotal();
+    } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Saved cart loaded")),
-        );
+        _showErrorDialog('Failed to load saved cart: $e');
       }
+    } finally {
+      _hideLoadingDialog();
     }
+  // (Removed duplicate dialog helpers at the bottom of the class)
   }
 
   Future<void> _generateReceipt(List<CartModel> cartItems) async {
@@ -337,14 +462,14 @@ class CartScreenState extends State<CartScreen> {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text("Receipt",
+              pw.Text('Receipt',
                   style: pw.TextStyle(
                       fontSize: 24, fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 16),
-              pw.Text("Date: ${DateTime.now()}"),
-              pw.Text("Payment Method: $_selectedPaymentMethod"),
+              pw.Text('Date: ${DateTime.now()}'),
+              pw.Text('Payment Method: $_selectedPaymentMethod'),
               pw.Divider(),
-              pw.Text("Items:",
+              pw.Text('Items:',
                   style: pw.TextStyle(
                       fontSize: 18, fontWeight: pw.FontWeight.bold)),
               ...cartItems.map((item) {
@@ -352,16 +477,16 @@ class CartScreenState extends State<CartScreen> {
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
                     pw.Text(item.name),
-                    pw.Text("x${item.quantity}"),
-                    pw.Text("\$${(item.price * item.quantity).toStringAsFixed(2)}"),
+                    pw.Text('x${item.quantity}'),
+                    pw.Text('\$${(item.price * item.quantity).toStringAsFixed(2)}'),
                   ],
                 );
               }),
               pw.Divider(),
-              pw.Text("Total: \$${_totalAmount.toStringAsFixed(2)}",
+              pw.Text('Total: \$${_totalAmount.toStringAsFixed(2)}',
                   style: pw.TextStyle(
                       fontSize: 18, fontWeight: pw.FontWeight.bold)),
-              if (_selectedPaymentMethod == "Cash") ...[
+              if (_selectedPaymentMethod == 'Cash') ...[
                 pw.SizedBox(height: 8),
                 pw.Text(
                     "Amount Received: \$${amountReceived?.toStringAsFixed(2) ?? '0.00'}"),
@@ -376,9 +501,6 @@ class CartScreenState extends State<CartScreen> {
         onLayout: (PdfPageFormat format) async => pdf.save());
   }
 
-  TextEditingController searchController = TextEditingController();
-  List<CartModel> filteredItems = [];
-
   void searchItems() {
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
     setState(() {
@@ -392,16 +514,41 @@ class CartScreenState extends State<CartScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
+    final isAdmin = userProvider.isAdmin;
+    final isCashier = userProvider.isCashier;
+    final isCustomer = userProvider.isCustomer;
+    if (!isAdmin && !isCashier && !isCustomer) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Cart')),
+        body: const Center(child: Text('You do not have permission to access this page.')),
+      );
+    }
     final cartProvider = Provider.of<CartProvider>(context);
     final cartItems = cartProvider.cartItems;
     return Scaffold(
-      appBar: AppBar(title: const Text("Cart")),
+      appBar: AppBar(title: const Text('Cart')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text("Items in Cart:",
+            // Cart summary at the top
+            Card(
+              color: Colors.blue.shade50,
+              margin: const EdgeInsets.only(bottom: 12),
+              child: Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Items: ${cartItems.length}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    Text('Total: \$${_totalAmount.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+            ),
+            const Text('Items in Cart:',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             Expanded(
               child: ListView.builder(
@@ -411,25 +558,44 @@ class CartScreenState extends State<CartScreen> {
                   return ListTile(
                     title: Text(item.name),
                     subtitle: Text(
-                      "Price: \$${item.price}  |  Qty: ${item.quantity}",
+                      'Price: \$${item.price}  |  Qty: ${item.quantity}',
                       style: const TextStyle(height: 1.4),
                     ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: "Decrease Quantity",
+                          tooltip: 'Decrease Quantity',
                           icon: const Icon(Icons.remove, color: Colors.red),
                           onPressed: () => _updateItemQuantity(item, -1),
                         ),
-                        Text(item.quantity.toString(), style: const TextStyle(fontSize: 16)),
+                        SizedBox(
+                          width: 40,
+                          child: TextFormField(
+                            initialValue: item.quantity.toString(),
+                            keyboardType: TextInputType.number,
+                            textAlign: TextAlign.center,
+                            decoration: const InputDecoration(
+                              border: InputBorder.none,
+                              isDense: true,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                            onFieldSubmitted: (val) {
+                              final qty = int.tryParse(val);
+                              if (qty != null && qty > 0) {
+                                final diff = qty - item.quantity;
+                                if (diff != 0) _updateItemQuantity(item, diff);
+                              }
+                            },
+                          ),
+                        ),
                         IconButton(
-                          tooltip: "Increase Quantity",
+                          tooltip: 'Increase Quantity',
                           icon: const Icon(Icons.add, color: Colors.green),
                           onPressed: () => _updateItemQuantity(item, 1),
                         ),
                         IconButton(
-                          tooltip: "Remove Item",
+                          tooltip: 'Remove Item',
                           icon: const Icon(Icons.delete, color: Colors.black),
                           onPressed: () => _removeItemFromCart(item),
                         ),
@@ -440,23 +606,24 @@ class CartScreenState extends State<CartScreen> {
               ),
             ),
             const Divider(),
-            Text("Total Amount: \$$_totalAmount",
-                style:
-                    const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            const Text("Select Payment Method:"),
+            const Text('Select Payment Method:'),
             RadioListTile<String>(
-              title: const Text("Cash"),
-              value: "Cash",
+              title: const Text('Cash'),
+              value: 'Cash',
               groupValue: _selectedPaymentMethod,
-              onChanged: (value) =>
-                  setState(() => _selectedPaymentMethod = value),
+              onChanged: (value) {
+                setState(() => _selectedPaymentMethod = value);
+                _saveLastPaymentMethod(value);
+              },
             ),
             RadioListTile<String>(
-              title: const Text("Other"),
-              value: "Other",
+              title: const Text('Other'),
+              value: 'Other',
               groupValue: _selectedPaymentMethod,
-              onChanged: (value) =>
-                  setState(() => _selectedPaymentMethod = value),
+              onChanged: (value) {
+                setState(() => _selectedPaymentMethod = value);
+                _saveLastPaymentMethod(value);
+              },
             ),
             const SizedBox(height: 16),
             Row(
@@ -464,22 +631,22 @@ class CartScreenState extends State<CartScreen> {
               children: [
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: _checkout,
-                    child: const Text("Proceed to Payment"),
+                    onPressed: (isAdmin || isCashier) && cartItems.isNotEmpty && _selectedPaymentMethod != null ? _checkout : null,
+                    child: const Text('Proceed to Payment'),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: _saveCartForLater,
-                    child: const Text("Save Cart for Later"),
+                    onPressed: cartItems.isNotEmpty ? _saveCartForLater : null,
+                    child: const Text('Save Cart for Later'),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton(
                     onPressed: _loadSavedCart,
-                    child: const Text("Load Saved Cart"),
+                    child: const Text('Load Saved Cart'),
                   ),
                 ),
               ],

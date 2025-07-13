@@ -1,9 +1,11 @@
+import 'package:cloud_firestore/cloud_firestore.dart'; // Import Firestore
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'package:pos/provider/user_provider.dart';
 import 'package:pos/screens/paypal_payment_screen.dart';
 import 'package:pos/services/paypal_service_screen.dart';
-import 'package:cloud_firestore/cloud_firestore.dart'; // Import Firestore
-import 'package:intl/intl.dart';
-import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
@@ -23,9 +25,17 @@ class CheckoutScreenState extends State<CheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
+    if (!userProvider.isAdmin && !userProvider.isCashier) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Checkout')),
+        body: const Center(child: Text('You do not have permission to access this page.')),
+      );
+    }
+
     final currencyFormat = NumberFormat.simpleCurrency();
     return Scaffold(
-      appBar: AppBar(title: const Text("Checkout")),
+      appBar: AppBar(title: const Text('Checkout')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Center(
@@ -34,16 +44,16 @@ class CheckoutScreenState extends State<CheckoutScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  "Total Amount: ${currencyFormat.format(totalAmount)}",
+                  'Total Amount: ${currencyFormat.format(totalAmount)}',
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 20),
                 TextField(
                   controller: cashController,
-                  decoration: InputDecoration(
-                    labelText: "Cash Received",
-                    border: const OutlineInputBorder(),
-                    prefixIcon: const Icon(Icons.attach_money),
+                  decoration: const InputDecoration(
+                    labelText: 'Cash Received',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.attach_money),
                   ),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [
@@ -61,7 +71,12 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                 if (_successMessage != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8.0),
-                    child: Text(_successMessage!, style: const TextStyle(color: Colors.green)),
+                    child: Text(
+                      _successMessage!,
+                      style: const TextStyle(
+                        color: Colors.green,
+                      ),
+                    ),
                   ),
                 ElevatedButton(
                   onPressed: _isProcessing
@@ -70,14 +85,14 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                           final cashReceived = double.tryParse(cashController.text) ?? 0.0;
                           if (cashReceived <= 0.0) {
                             setState(() {
-                              _errorMessage = "Please enter a valid amount";
+                              _errorMessage = 'Please enter a valid amount';
                               _successMessage = null;
                             });
                             return;
                           }
                           if (cashReceived < totalAmount) {
                             setState(() {
-                              _errorMessage = "Insufficient cash received";
+                              _errorMessage = 'Insufficient cash received';
                               _successMessage = null;
                             });
                             return;
@@ -88,11 +103,12 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                             _successMessage = null;
                           });
                           change = cashReceived - totalAmount;
-                          await saveTransaction("Cash", totalAmount, change);
+                          await saveTransaction('Cash', 
+                          totalAmount, change);
                           if (!mounted) return;
                           setState(() {
                             _isProcessing = false;
-                            _successMessage = "Change: ${currencyFormat.format(change)}";
+                            _successMessage = 'Change: ${currencyFormat.format(change)}';
                           });
                           showDialog(
                             context: context,
@@ -108,7 +124,7 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                             ),
                           );
                         },
-                  child: const Text("Proceed with Cash"),
+                  child: const Text('Proceed with Cash'),
                 ),
                 const SizedBox(height: 20),
                 ElevatedButton(
@@ -121,9 +137,10 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                             _successMessage = null;
                           });
                           try {
-                            String paypalUrl = await payPalService.createOrder(totalAmount);
+                            final String paypalUrl = await payPalService.createOrder(totalAmount);
                             if (!mounted) return;
                             setState(() => _isProcessing = false);
+                            if (!mounted) return;
                             Navigator.push(
                               context,
                               MaterialPageRoute(
@@ -134,11 +151,11 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                             if (!mounted) return;
                             setState(() {
                               _isProcessing = false;
-                              _errorMessage = "Error: $e";
+                              _errorMessage = 'Error: $e';
                             });
                           }
                         },
-                  child: const Text("Proceed with PayPal"),
+                  child: const Text('Proceed with PayPal'),
                 ),
               ],
             ),
@@ -158,7 +175,8 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  Future<void> saveTransaction(String paymentMethod, double amount, double change) async {
+  Future<void> saveTransaction(String paymentMethod, 
+  double amount, double change) async {
     await FirebaseFirestore.instance.collection('transactions').add({
       'paymentMethod': paymentMethod,
       'amount': amount,

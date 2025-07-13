@@ -51,10 +51,17 @@ android {
 
     buildTypes {
         release {
+            // Enable code shrinking, obfuscation, and resource shrinking for production
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Ensure the keystore exists before using it
+            // Uncomment and configure for production signing
+            // signingConfig signingConfigs.release
+        }
+        debug {
             minifyEnabled false
             shrinkResources false
-            // Ensure the keystore exists before using it
-            // signingConfig signingConfigs.release
         }
     }
 

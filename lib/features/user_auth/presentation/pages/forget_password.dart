@@ -23,7 +23,7 @@ class _ForgotPasswordState extends State<ForgotPassword> {
   }
 
   bool _validateEmail(String email) {
-    final emailRegex = RegExp(r"^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}");
+    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}');
     return emailRegex.hasMatch(email);
   }
 
@@ -38,7 +38,7 @@ class _ForgotPasswordState extends State<ForgotPassword> {
             _showForgotPasswordDialog(context);
           },
           child: const Text(
-            "Forgot Password?",
+            'Forgot Password?',
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 16,
@@ -76,7 +76,7 @@ class _ForgotPasswordState extends State<ForgotPassword> {
                       children: [
                         const SizedBox(width: 24),
                         const Text(
-                          "Forgot Your Password",
+                          'Forgot Your Password',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 18,
@@ -99,8 +99,8 @@ class _ForgotPasswordState extends State<ForgotPassword> {
                         autofocus: true,
                         decoration: InputDecoration(
                           border: const OutlineInputBorder(),
-                          labelText: "Enter your Email",
-                          hintText: "e.g. abc@gmail.com",
+                          labelText: 'Enter your Email',
+                          hintText: 'e.g. abc@gmail.com',
                           errorText: _errorText,
                         ),
                         onSubmitted: (_) => _sendReset(context, setState),
@@ -127,7 +127,7 @@ class _ForgotPasswordState extends State<ForgotPassword> {
                                   ),
                                 )
                               : const Text(
-                                  "Send",
+                                  'Send',
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 16,
@@ -140,7 +140,7 @@ class _ForgotPasswordState extends State<ForgotPassword> {
                       const Icon(Icons.check_circle, color: Colors.green, size: 48),
                       const SizedBox(height: 12),
                       const Text(
-                        "A reset password link has been sent to your email. Please check your inbox and follow the instructions to create a new password.",
+                        'A reset password link has been sent to your email. Please check your inbox and follow the instructions to create a new password.',
                         style: TextStyle(fontSize: 14, color: Colors.black87),
                         textAlign: TextAlign.center,
                       ),
@@ -178,11 +178,11 @@ class _ForgotPasswordState extends State<ForgotPassword> {
   void _sendReset(BuildContext context, void Function(void Function()) setState) async {
     final email = emailController.text.trim();
     if (email.isEmpty) {
-      setState(() => _errorText = "Please enter your email address.");
+      setState(() => _errorText = 'Please enter your email address.');
       return;
     }
     if (!_validateEmail(email)) {
-      setState(() => _errorText = "Please enter a valid email address.");
+      setState(() => _errorText = 'Please enter a valid email address.');
       return;
     }
     setState(() {

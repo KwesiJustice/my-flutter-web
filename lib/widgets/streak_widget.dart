@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 class StreakWidget extends StatelessWidget {
-  final int streakCount;
   const StreakWidget({super.key, required this.streakCount});
+  final int streakCount;
 
   @override
   Widget build(BuildContext context) {

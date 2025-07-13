@@ -1,10 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:pos/screens/register_product_temp.dart';
+import 'package:pos/screens/product_registration_screen.dart';
 
 class OTPScreen extends StatefulWidget {
-  final String verificationId;
   const OTPScreen({super.key, required this.verificationId});
+  final String verificationId;
 
   @override
   State<OTPScreen> createState() => _OTPScreenState();
@@ -20,9 +20,9 @@ class _OTPScreenState extends State<OTPScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            Image.asset("images/otpimage.jpg"),
+            Image.asset('images/otpimage.jpg'),
             const Text(
-              "OTP Verification",
+              'OTP Verification',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 25,
@@ -31,7 +31,7 @@ class _OTPScreenState extends State<OTPScreen> {
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 20),
               child: Text(
-                "We need to register your phone number by using a one-time OTP code verfification.",
+                'We need to register your phone number by using a one-time OTP code verfification.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 18,
@@ -46,8 +46,8 @@ class _OTPScreenState extends State<OTPScreen> {
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
                   border: OutlineInputBorder(),
-                  hintText: "123456",
-                  labelText: "Enter the OTP Code",
+                  hintText: '123456',
+                  labelText: 'Enter the OTP Code',
                 ),
               ),
             ),
@@ -92,7 +92,7 @@ class _OTPScreenState extends State<OTPScreen> {
                       }
                     },
                     child: const Text(
-                      "Verify Code",
+                      'Verify Code',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 16,

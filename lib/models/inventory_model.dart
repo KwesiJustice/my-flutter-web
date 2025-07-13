@@ -2,13 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
 class InventoryItem {
-  /// Unique string code for the item (for QR, Firestore, etc.)
-  final String uniqueCode;
-  final String id;
-  String name;
-  double price;
-  int quantity;
-  String? description;
 
   /// Generates a new InventoryItem with a unique code if not provided.
   InventoryItem({
@@ -19,6 +12,13 @@ class InventoryItem {
     this.description,
     String? uniqueCode,
   }) : uniqueCode = uniqueCode ?? const Uuid().v4();
+  /// Unique string code for the item (for QR, Firestore, etc.)
+  final String uniqueCode;
+  final String id;
+  String name;
+  double price;
+  int quantity;
+  String? description;
 
   @override
   bool operator ==(Object other) =>
@@ -87,7 +87,7 @@ class Inventory with ChangeNotifier {
   }
 
   void updateItem(InventoryItem item) {
-    int index = _items.indexWhere((i) => i.id == item.id);
+    final int index = _items.indexWhere((i) => i.id == item.id);
     if (index != -1) {
       _items[index] = item;
       notifyListeners();

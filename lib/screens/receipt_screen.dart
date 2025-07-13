@@ -1,11 +1,13 @@
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
-import 'package:pos/models/receipt_model.dart';
-import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pos/models/receipt_model.dart';
+import 'package:pos/provider/user_provider.dart';
 import 'package:printing/printing.dart';
-import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 class ReceiptScreen extends StatefulWidget {
   const ReceiptScreen({super.key});
@@ -22,6 +24,14 @@ class ReceiptScreenState extends State<ReceiptScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
+    if (!userProvider.isAdmin && !userProvider.isCashier && !userProvider.isCustomer) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Receipt')),
+        body: const Center(child: Text('You do not have permission to access this page.')),
+      );
+    }
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(
@@ -84,7 +94,7 @@ class ReceiptScreenState extends State<ReceiptScreen> {
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: receipt.items.length,
                   itemBuilder: (context, index) {
-                    ReceiptItem item = receipt.items[index];
+                    final ReceiptItem item = receipt.items[index];
                     return ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(item.itemName),
@@ -103,7 +113,7 @@ class ReceiptScreenState extends State<ReceiptScreen> {
                       child: Text(
                         _message!,
                         style: TextStyle(
-                          color: _message!.contains("Error") ? Colors.red : Colors.green,
+                          color: _message!.contains('Error') ? Colors.red : Colors.green,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -228,18 +238,18 @@ class ReceiptScreenState extends State<ReceiptScreen> {
                   pw.Container(
                     width: 64,
                     height: 64,
-                    decoration: pw.BoxDecoration(
+                    decoration: const pw.BoxDecoration(
                       color: PdfColors.grey300,
                       shape: pw.BoxShape.circle,
                     ),
-                    child: pw.Center(child: pw.Icon(pw.IconData(0xe3af), size: 40)),
+                    child: pw.Center(child: pw.Icon(const pw.IconData(0xe3af), size: 40)),
                   ),
                 ],
               ),
               pw.SizedBox(height: 8),
               pw.Center(child: pw.Text('My Business Name', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold))),
-              pw.Center(child: pw.Text('123 Main St, City, Country', style: pw.TextStyle(fontSize: 10))),
-              pw.Center(child: pw.Text('Phone: (123) 456-7890', style: pw.TextStyle(fontSize: 10))),
+              pw.Center(child: pw.Text('123 Main St, City, Country', style: const pw.TextStyle(fontSize: 10))),
+              pw.Center(child: pw.Text('Phone: (123) 456-7890', style: const pw.TextStyle(fontSize: 10))),
               pw.Divider(),
               pw.Text('Order ID: ${receipt.orderId}'),
               pw.Text('Date: ${receipt.date}'),

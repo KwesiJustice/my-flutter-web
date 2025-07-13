@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 class RecentActivityWidget extends StatelessWidget {
-  final List<Map<String, dynamic>> recentItems;
   const RecentActivityWidget({super.key, required this.recentItems});
+  final List<Map<String, dynamic>> recentItems;
 
   @override
   Widget build(BuildContext context) {

@@ -1,22 +1,29 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+  import 'package:cloud_firestore/cloud_firestore.dart';
+
+/// Returns a UserStats object with default values for a new user.
+  UserStats initial() {
+    return UserStats(
+      registrationDate: DateTime.now(),
+      totalPurchases: 0,
+      totalAmountSpent: 0.0,
+      mostFrequentProducts: [],
+      lastPurchaseDate: null,
+      averagePurchaseValue: 0.0,
+      totalItemsPurchased: 0,
+      visitFrequency: '',
+      loyaltyPoints: 0,
+      favoriteCategories: [],
+      favoriteBrands: [],
+      cartAbandonmentRate: 0.0,
+      averageTimeBetweenPurchasesDays: 0.0,
+      preferredPaymentMethod: '',
+      recentPurchases: [],
+      feedback: [],
+    );
+  }
+
 
 class UserStats {
-  final DateTime registrationDate;
-  final int totalPurchases;
-  final double totalAmountSpent;
-  final List<FrequentProduct> mostFrequentProducts;
-  final DateTime? lastPurchaseDate;
-  final double averagePurchaseValue;
-  final int totalItemsPurchased;
-  final String visitFrequency;
-  final int loyaltyPoints;
-  final List<String> favoriteCategories;
-  final List<String> favoriteBrands;
-  final double cartAbandonmentRate;
-  final double averageTimeBetweenPurchasesDays;
-  final String preferredPaymentMethod;
-  final List<RecentPurchase> recentPurchases;
-  final List<UserFeedback> feedback;
 
   UserStats({
     required this.registrationDate,
@@ -60,6 +67,22 @@ class UserStats {
           .map((e) => UserFeedback.fromMap(e)).toList(),
     );
   }
+  final DateTime registrationDate;
+  final int totalPurchases;
+  final double totalAmountSpent;
+  final List<FrequentProduct> mostFrequentProducts;
+  final DateTime? lastPurchaseDate;
+  final double averagePurchaseValue;
+  final int totalItemsPurchased;
+  final String visitFrequency;
+  final int loyaltyPoints;
+  final List<String> favoriteCategories;
+  final List<String> favoriteBrands;
+  final double cartAbandonmentRate;
+  final double averageTimeBetweenPurchasesDays;
+  final String preferredPaymentMethod;
+  final List<RecentPurchase> recentPurchases;
+  final List<UserFeedback> feedback;
 
   Map<String, dynamic> toMap() {
     return {
@@ -122,9 +145,6 @@ class UserStats {
 }
 
 class FrequentProduct {
-  final String productId;
-  final String name;
-  final int count;
 
   FrequentProduct({required this.productId, required this.name, required this.count});
 
@@ -135,6 +155,9 @@ class FrequentProduct {
       count: map['count'] ?? 0,
     );
   }
+  final String productId;
+  final String name;
+  final int count;
 
   Map<String, dynamic> toMap() {
     return {
@@ -146,10 +169,6 @@ class FrequentProduct {
 }
 
 class RecentPurchase {
-  final DateTime date;
-  final double amount;
-  final int items;
-  final List<String> products;
 
   RecentPurchase({required this.date, required this.amount, required this.items, required this.products});
 
@@ -161,6 +180,10 @@ class RecentPurchase {
       products: List<String>.from(map['products'] ?? []),
     );
   }
+  final DateTime date;
+  final double amount;
+  final int items;
+  final List<String> products;
 
   Map<String, dynamic> toMap() {
     return {
@@ -173,9 +196,6 @@ class RecentPurchase {
 }
 
 class UserFeedback {
-  final DateTime date;
-  final int rating;
-  final String comment;
 
   UserFeedback({required this.date, required this.rating, required this.comment});
 
@@ -186,6 +206,9 @@ class UserFeedback {
       comment: map['comment'] ?? '',
     );
   }
+  final DateTime date;
+  final int rating;
+  final String comment;
 
   Map<String, dynamic> toMap() {
     return {

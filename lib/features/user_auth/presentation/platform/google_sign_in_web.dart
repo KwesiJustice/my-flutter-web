@@ -1,13 +1,15 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:async';
+// ignore: deprecated_member_use
+import 'dart:html' as html;
 // ignore: deprecated_member_use
 import 'dart:js' as js;
 // ignore: deprecated_member_use
 import 'dart:js_util';
-// ignore: deprecated_member_use
-import 'dart:html' as html;
+
+import 'package:firebase_auth/firebase_auth.dart';
 // ignore: deprecated_member_use
 import 'package:js/js.dart';
+
 import 'google_sign_in_platform.dart';
 
 class GoogleSignInPlatformImpl extends GoogleSignInPlatform {

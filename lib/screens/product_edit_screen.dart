@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
 
 class EditProductScreen extends StatefulWidget {
-  final String productId;
 
   const EditProductScreen({super.key, required this.productId});
+  final String productId;
 
   @override
   EditProductScreenState createState() => EditProductScreenState();
@@ -35,7 +35,7 @@ class EditProductScreenState extends State<EditProductScreen> {
         _quantityController.text = data['quantity'].toString();
       }
     } catch (e) {
-      _showMessage("Failed to load product: $e");
+      _showMessage('Failed to load product: $e');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -56,12 +56,12 @@ class EditProductScreenState extends State<EditProductScreen> {
         'quantity': quantity,
       });
       if (!mounted) return;
-      _showMessage("Product updated successfully", success: true);
+      _showMessage('Product updated successfully', success: true);
       await Future.delayed(const Duration(seconds: 1));
       if (!mounted) return;
       Navigator.pop(context, true);
     } catch (e) {
-      _showMessage("Failed to update product: $e");
+      _showMessage('Failed to update product: $e');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -88,7 +88,7 @@ class EditProductScreenState extends State<EditProductScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Edit Product")),
+      appBar: AppBar(title: const Text('Edit Product')),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : Padding(
@@ -99,7 +99,7 @@ class EditProductScreenState extends State<EditProductScreen> {
                   children: [
                     TextFormField(
                       controller: _priceController,
-                      decoration: const InputDecoration(labelText: "New Price"),
+                      decoration: const InputDecoration(labelText: 'New Price'),
                       keyboardType: TextInputType.number,
                       validator: (value) {
                         if (value == null || value.isEmpty) return 'Enter price';
@@ -110,7 +110,7 @@ class EditProductScreenState extends State<EditProductScreen> {
                     ),
                     TextFormField(
                       controller: _quantityController,
-                      decoration: const InputDecoration(labelText: "New Quantity"),
+                      decoration: const InputDecoration(labelText: 'New Quantity'),
                       keyboardType: TextInputType.number,
                       validator: (value) {
                         if (value == null || value.isEmpty) return 'Enter quantity';
@@ -141,7 +141,7 @@ class EditProductScreenState extends State<EditProductScreen> {
                         );
                         if (confirmed == true) _updateProduct();
                       },
-                      child: const Text("Update Product"),
+                      child: const Text('Update Product'),
                     ),
                   ],
                 ),

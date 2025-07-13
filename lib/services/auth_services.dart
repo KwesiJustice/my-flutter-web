@@ -15,7 +15,7 @@ class AuthService {
       return await _auth.signInWithEmailAndPassword(
           email: email, password: password);
     } catch (e) {
-      _logger.e("Error signing in: $e"); // Log the error
+      _logger.e('Error signing in: $e'); // Log the error
       return null;
     }
   }
@@ -28,7 +28,7 @@ class AuthService {
       return await _auth.createUserWithEmailAndPassword(
           email: email, password: password);
     } catch (e) {
-      _logger.e("Error signing up: $e"); // Log the error
+      _logger.e('Error signing up: $e'); // Log the error
       return null;
     }
   }
@@ -46,7 +46,7 @@ class AuthService {
       );
       return await _auth.signInWithCredential(credential);
     } catch (e) {
-      _logger.e("Error signing in with Google: $e"); // Log the error
+      _logger.e('Error signing in with Google: $e'); // Log the error
       return null;
     }
   }
@@ -58,7 +58,7 @@ class AuthService {
       await _auth.signOut();
       await _googleSignIn.signOut();
     } catch (e) {
-      _logger.e("Error signing out: $e"); // Log the error
+      _logger.e('Error signing out: $e'); // Log the error
     }
   }
 }

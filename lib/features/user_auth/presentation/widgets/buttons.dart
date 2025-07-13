@@ -2,13 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:pos/colors/colors.dart';
 
 class AppButtons extends StatelessWidget {
-  final double? fontSize;
-  final IconData icon;
-  final Function()? onTap;
-  final Color? background;
-  final Color? iconColor;
-  final Color? textColor;
-  final String? text;
   const AppButtons(
     {
       super.key,
@@ -19,32 +12,50 @@ class AppButtons extends StatelessWidget {
            this.iconColor = Colors.white,
             this.textColor = AppColor.mainColor, 
               this.text,
+              this.size = 40,
             }
             );
+  final double? fontSize;
+  final IconData icon;
+  final Function()? onTap;
+  final Color? background;
+  final Color? iconColor;
+  final Color? textColor;
+  final String? text;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap ,
-      child: Column(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              color: background,
-            ),
-            child: Icon(icon, size: 30, color: iconColor,),
+    return Semantics(
+      label: text ?? 'icon button',
+      button: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(size / 2),
+          onTap: onTap,
+          child: Column(
+            children: [
+              Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(size / 2),
+                  color: background,
+                ),
+                child: Icon(icon, size: size * 0.75, color: iconColor),
+              ),
+              if (text != null)
+                Text(
+                  text!,
+                  style: TextStyle(
+                    fontSize: fontSize,
+                    color: textColor,
+                  ),
+                ),
+            ],
           ),
-          text!=null? Text( 
-            text!,
-            style: TextStyle(
-              fontSize: 14,
-              color: textColor,
-            ),
-          ): Container()
-        ],
+        ),
       ),
     );
   }

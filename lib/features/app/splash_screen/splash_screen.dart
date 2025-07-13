@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
 
 class SplashScreen extends StatefulWidget {
-  final Widget? child;
   const SplashScreen({super.key, this.child});
+  final Widget? child;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -24,7 +24,7 @@ class _SplashScreenState extends State<SplashScreen> {
       });
 
       // Step 2: Now display the background after logo disappears
-      Future.delayed(Duration(milliseconds: 300), () {
+      Future.delayed(const Duration(milliseconds: 300), () {
         setState(() {
           _isBackgroundVisible = true;
         });
@@ -74,23 +74,23 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
           // Show splash UI (without logo) only after background is visible
           if (_isLogoLoaded && _isBackgroundVisible)
-            Positioned(
+            const Positioned(
               bottom: 40,
               left: 0,
               right: 0,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    "Welcome To POS",
+                  Text(
+                    'Welcome To POS',
                     style: TextStyle(
                       color: Colors.blueAccent,
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  const CircularProgressIndicator(
+                  SizedBox(height: 10),
+                  CircularProgressIndicator(
                     valueColor: AlwaysStoppedAnimation<Color>(Colors.blueAccent),
                   ),
                 ],

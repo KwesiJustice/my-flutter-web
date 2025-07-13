@@ -4,9 +4,6 @@ import 'package:provider/provider.dart';
 
 /// Widget that shows [child] only if the user has the required [role].
 class RoleBasedWidget extends StatelessWidget {
-  final String requiredRole;
-  final Widget child;
-  final Widget? fallback;
 
   const RoleBasedWidget({
     super.key,
@@ -14,6 +11,9 @@ class RoleBasedWidget extends StatelessWidget {
     required this.child,
     this.fallback,
   });
+  final String requiredRole;
+  final Widget child;
+  final Widget? fallback;
 
   @override
   Widget build(BuildContext context) {

@@ -1,6 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
-import 'dart:convert';
 
 class PayPalService {
   final String clientId = dotenv.env[
@@ -19,18 +20,18 @@ class PayPalService {
         'Content-Type': 'application/json',
       },
       body: json.encode({
-        "intent": "CAPTURE",
-        "purchase_units": [
+        'intent': 'CAPTURE',
+        'purchase_units': [
           {
-            "amount": {
-              "currency_code": "USD",
-              "value": amount.toString(),
+            'amount': {
+              'currency_code': 'USD',
+              'value': amount.toString(),
             },
           },
         ],
-        "application_context": {
-          "return_url": "https://www.yourapp.com/success",
-          "cancel_url": "https://www.yourapp.com/cancel",
+        'application_context': {
+          'return_url': 'https://www.yourapp.com/success',
+          'cancel_url': 'https://www.yourapp.com/cancel',
         }
       }),
     );
@@ -38,12 +39,12 @@ class PayPalService {
     if (response.statusCode == 201) {
       final responseData = json.decode(response.body);
       // Extract the approval URL
-      String approvalUrl = responseData['links']
+      final String approvalUrl = responseData['links']
           .firstWhere((link) => link['rel'] == 'approve')['href'];
       return approvalUrl;
     } else {
       // NOTE: Always show user feedback in the UI after calling this method.
-      throw Exception("Failed to create PayPal order: ${response.body}");
+      throw Exception('Failed to create PayPal order: ${response.body}');
     }
   }
 }

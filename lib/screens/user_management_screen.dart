@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:pos/features/user_auth/firebase_auth_implementation/firebase_auth_services.dart';
+import 'package:pos/provider/user_provider.dart';
+import 'package:provider/provider.dart';
 
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
@@ -15,6 +17,14 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
+    if (!userProvider.isAdmin) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('User Management')),
+        body: const Center(child: Text('You do not have permission to access this page.')),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(title: const Text('User Management')),
       body: Column(

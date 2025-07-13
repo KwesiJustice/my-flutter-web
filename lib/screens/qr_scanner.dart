@@ -1,10 +1,10 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:provider/provider.dart';
-import 'package:pos/provider/cart_provider.dart';
-import 'package:pos/models/inventory_model.dart';
 import 'package:pos/models/cart_model.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:pos/models/inventory_model.dart';
+import 'package:pos/provider/cart_provider.dart';
+import 'package:provider/provider.dart';
 // import 'package:flutter/services.dart';
 
 /// QRScannerScreen allows batch scanning of multiple QR codes in succession.
@@ -18,14 +18,11 @@ class QRScannerScreen extends StatefulWidget {
 class QRScannerScreenState extends State<QRScannerScreen> {
   final MobileScannerController controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
-    facing: CameraFacing.back,
-    torchEnabled: false,
     formats: [BarcodeFormat.qrCode],
-    autoStart: true,
   );
 
   final Set<String> _scannedCodes = {};
-  String _scanMessage = "Scan QR Codes (Batch Mode)";
+  String _scanMessage = 'Scan QR Codes (Batch Mode)';
   bool _isFlashOn = false;
   final bool _isLoading = false;
   String? _errorMessage;
@@ -38,7 +35,7 @@ class QRScannerScreenState extends State<QRScannerScreen> {
       if (value != null && !_scannedCodes.contains(value)) {
         setState(() {
           _scannedCodes.add(value);
-          _scanMessage = "${_scannedCodes.length} QR Code(s) Scanned";
+          _scanMessage = '${_scannedCodes.length} QR Code(s) Scanned';
         });
         // Try to find the item in Firestore by uniqueCode and add to cart
         await _addToCartByUniqueCodeOrId(value);
@@ -50,7 +47,7 @@ class QRScannerScreenState extends State<QRScannerScreen> {
   Future<void> _addToCartByUniqueCodeOrId(String code) async {
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
     // Try by uniqueCode first
-    var query = await FirebaseFirestore.instance
+    final query = await FirebaseFirestore.instance
         .collection('inventory')
         .where('uniqueCode', isEqualTo: code)
         .limit(1)
@@ -142,7 +139,7 @@ class QRScannerScreenState extends State<QRScannerScreen> {
     if (value.isNotEmpty && !_scannedCodes.contains(value)) {
       setState(() {
         _scannedCodes.add(value);
-        _scanMessage = "${_scannedCodes.length} QR Code(s) Scanned";
+        _scanMessage = '${_scannedCodes.length} QR Code(s) Scanned';
       });
       await _addToCartByUniqueCodeOrId(value);
       _manualEntryController.clear();
@@ -152,14 +149,14 @@ class QRScannerScreenState extends State<QRScannerScreen> {
   void _removeCode(String code) {
     setState(() {
       _scannedCodes.remove(code);
-      _scanMessage = "${_scannedCodes.length} QR Code(s) Scanned";
+      _scanMessage = '${_scannedCodes.length} QR Code(s) Scanned';
     });
   }
 
   void _clearAll() {
     setState(() {
       _scannedCodes.clear();
-      _scanMessage = "Scan QR Codes (Batch Mode)";
+      _scanMessage = 'Scan QR Codes (Batch Mode)';
     });
   }
 
@@ -200,7 +197,6 @@ class QRScannerScreenState extends State<QRScannerScreen> {
       ),
       body: Column(
         mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (_errorMessage != null)
             Padding(

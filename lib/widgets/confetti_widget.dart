@@ -2,8 +2,8 @@ import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 
 class SimpleConfetti extends StatefulWidget {
-  final bool play;
   const SimpleConfetti({super.key, required this.play});
+  final bool play;
 
   @override
   State<SimpleConfetti> createState() => _SimpleConfettiState();
@@ -40,7 +40,6 @@ class _SimpleConfettiState extends State<SimpleConfetti> {
       child: ConfettiWidget(
         confettiController: _controller,
         blastDirectionality: BlastDirectionality.explosive,
-        shouldLoop: false,
         colors: const [Colors.green, Colors.blue, Colors.pink, Colors.orange],
       ),
     );
