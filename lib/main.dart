@@ -18,6 +18,8 @@ import 'package:pos/screens/cart_screen.dart';
 import 'package:pos/screens/cashier_home_screen.dart';
 import 'package:pos/screens/checkout_screen.dart';
 import 'package:pos/screens/customer_home_screen.dart';
+import 'package:pos/screens/customer_profile_screen.dart';
+import 'package:pos/screens/purchase_history_screen.dart';
 import 'package:pos/screens/inventory_screen.dart';
 import 'package:pos/screens/paypal_payment_screen.dart';
 import 'package:pos/screens/product_edit_screen.dart';
@@ -39,49 +41,22 @@ Future<void> main() async {
   await dotenv.load(fileName: 'assets/.env');
   setupLocator();
 
-  // Check for required Firebase environment variables
-  final requiredKeys = [
-    'FIREBASE_API_KEY',
-    'FIREBASE_APP_ID',
-    'FIREBASE_MESSAGING_SENDER_ID',
-    'FIREBASE_PROJECT_ID',
-    'FIREBASE_AUTH_DOMAIN',
-  ];
-  for (final key in requiredKeys) {
-    if ((dotenv.env[key] ?? '').isEmpty) {
-      runApp(MaterialApp(
-        home: Scaffold(
-          body: Center(child: Text('Missing required env variable: $key')),
-        ),
-      ));
-      return;
-    }
-  }
 
   final firebaseConfig = kIsWeb
       ? FirebaseOptions(
-          apiKey: dotenv.env['FIREBASE_API_KEY']!,
-          appId: dotenv.env['FIREBASE_APP_ID']!,
-          messagingSenderId: dotenv.env['FIREBASE_MESSAGING_SENDER_ID']!,
-          projectId: dotenv.env['FIREBASE_PROJECT_ID']!,
-          authDomain: dotenv.env['FIREBASE_AUTH_DOMAIN']!,
+          apiKey: dotenv.env['FIREBASE_API_KEY'] ?? '',
+          appId: dotenv.env['FIREBASE_APP_ID'] ?? '',
+          messagingSenderId: dotenv.env['FIREBASE_MESSAGING_SENDER_ID'] ?? '',
+          projectId: dotenv.env['FIREBASE_PROJECT_ID'] ?? '',
+          authDomain: dotenv.env['FIREBASE_AUTH_DOMAIN'] ?? '',
       )
       : FirebaseOptions(
-          apiKey: dotenv.env['FIREBASE_API_KEY']!,
-          appId: dotenv.env['FIREBASE_APP_ID']!,
-          messagingSenderId: dotenv.env['FIREBASE_MESSAGING_SENDER_ID']!,
-          projectId: dotenv.env['FIREBASE_PROJECT_ID']!,
-          authDomain: dotenv.env['FIREBASE_AUTH_DOMAIN']!,
+          apiKey: dotenv.env['FIREBASE_API_KEY'] ?? '',
+          appId: dotenv.env['FIREBASE_APP_ID'] ?? '',
+          messagingSenderId: dotenv.env['FIREBASE_MESSAGING_SENDER_ID'] ?? '',
+          projectId: dotenv.env['FIREBASE_PROJECT_ID'] ?? '',
+          authDomain: dotenv.env['FIREBASE_AUTH_DOMAIN'] ?? '',
         );
-
-  // Debug: Print Firebase config to console
-  if (kDebugMode) {
-    print('FIREBASE_API_KEY: ${dotenv.env['FIREBASE_API_KEY'] ?? 'null'}');
-    print('FIREBASE_APP_ID: ${dotenv.env['FIREBASE_APP_ID'] ?? 'null'}');
-    print('FIREBASE_MESSAGING_SENDER_ID: ${dotenv.env['FIREBASE_MESSAGING_SENDER_ID'] ?? 'null'}');
-    print('FIREBASE_PROJECT_ID: ${dotenv.env['FIREBASE_PROJECT_ID'] ?? 'null'}');
-    print('FIREBASE_AUTH_DOMAIN: ${dotenv.env['FIREBASE_AUTH_DOMAIN'] ?? 'null'}');
-  }
 
   try {
     // Use the same firebaseConfig for both web and mobile for consistency
@@ -184,6 +159,8 @@ class _MyAppState extends State<MyApp> {
         AppRoutes.userManagement: (context) => const UserManagementScreen(),
         AppRoutes.checkout: (context) => const CheckoutScreen(),
         AppRoutes.uniqueCodeDisplay: (context) => const UniqueNumberDisplayScreen(),
+        '/customer_profile': (context) => const CustomerProfileScreen(),
+        '/purchase_history': (context) => const PurchaseHistoryScreen(),
       },
       onUnknownRoute: (settings) => MaterialPageRoute(
         builder: (context) => const UnknownRouteScreen(),
