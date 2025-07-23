@@ -110,226 +110,248 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final double height = MediaQuery.of(context).size.height;
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: const Text('Login'),
-        centerTitle: true,
-        elevation: 0,
+    return Theme(
+      data: Theme.of(context).copyWith(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.indigo,
+          brightness: Brightness.light,
+        ),
+        primaryColor: Colors.indigo,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.indigo,
+          foregroundColor: Colors.white,
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.indigo,
+            foregroundColor: Colors.white,
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.indigo,
+            side: const BorderSide(color: Colors.indigo),
+          ),
+        ),
+        checkboxTheme: CheckboxThemeData(
+          fillColor: MaterialStateProperty.all(Colors.indigo),
+        ),
       ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 15),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // App logo or illustration (fallback to asset if network fails)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: FadeInImage.assetNetwork(
-                    placeholder: 'assets/images/loading_placeholder.gif',
-                    image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80',
-                    height: height / 3,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF5F7FA),
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          title: const Text('Login'),
+          centerTitle: true,
+          elevation: 0,
+        ),
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 15),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // App logo or illustration (fallback to asset if network fails)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: FadeInImage.assetNetwork(
+                      placeholder: 'assets/images/loading_placeholder.gif',
+                      image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80',
+                      height: height / 3,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      imageErrorBuilder: (context, error, stackTrace) {
+                        return Image.asset(
+                          'assets/images/login_placeholder.png',
+                          height: height / 3,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
                     width: double.infinity,
-                    fit: BoxFit.cover,
-                    imageErrorBuilder: (context, error, stackTrace) {
-                      return Image.asset(
-                        'assets/images/login_placeholder.png',
-                        height: height / 3,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.fingerprint, size: 32),
-                    label: const Text(
-                      'Login with Biometrics',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                    ),
-                    onPressed: _isSigning ? null : _authenticateWithBiometrics,
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      side: BorderSide(color: Theme.of(context).colorScheme.secondary),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.fingerprint, size: 32),
+                      label: const Text(
+                        'Login with Biometrics',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                      onPressed: _isSigning ? null : _authenticateWithBiometrics,
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        side: BorderSide(color: Theme.of(context).colorScheme.secondary),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  'Login',
-                  style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 30),
-                // Email input
-                FormContainerWidget(
-                  icon: Icons.person,
-                  controller: _emailController,
-                  hintText: 'Email',
-                  inputType: TextInputType.emailAddress,
-                ),
-                const SizedBox(height: 10),
-                // Password input
-                FormContainerWidget(
-                  icon: Icons.lock,
-                  controller: _passwordController,
-                  hintText: 'Password',
-                  inputType: TextInputType.text,
-                  isPasswordField: true,
-                ),
-                const SizedBox(height: 10),
-                // Forgot password link
-                const ForgotPassword(),
-                const SizedBox(height: 10),
-                // Remember Me checkbox
-                Row(
-                  children: [
-                    Checkbox(
-                      value: _rememberMe,
-                      onChanged: (val) {
-                        setState(() {
-                          _rememberMe = val ?? false;
-                        });
-                      },
-                    ),
-                    const Text('Remember Me'),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                // Role selection
-                Row(
-                  children: [
-                    const Text('Login as: ', style: TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(width: 10),
-                    DropdownButton<String>(
-                      value: _selectedRole,
-                      items: [
-                        DropdownMenuItem(
-                          value: UserRole.admin.name,
-                          child: Text('Admin (Authority: ${UserRole.admin.authorityLevel})'),
-                        ),
-                        DropdownMenuItem(
-                          value: UserRole.customer.name,
-                          child: Text('Customer (Authority: ${UserRole.customer.authorityLevel})'),
-                        ),
-                        DropdownMenuItem(
-                          value: UserRole.cashier.name,
-                          child: Text('Cashier (Authority: ${UserRole.cashier.authorityLevel})'),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedRole = value ?? UserRole.customer.name;
-                        });
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 30),
-                // Login button
-                SizedBox(
-                  width: double.infinity,
-                  height: 45,
-                  child: ElevatedButton(
-                    onPressed: _isSigning ? null : _signIn,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).primaryColor,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Login',
+                    style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold,),
+                  ),
+                  const SizedBox(height: 30),
+                  // Email input
+                  FormContainerWidget(
+                    icon: Icons.person,
+                    controller: _emailController,
+                    hintText: 'Email',
+                    inputType: TextInputType.emailAddress,
+                  ),
+                  const SizedBox(height: 10),
+                  // Password input
+                  FormContainerWidget(
+                    icon: Icons.lock,
+                    controller: _passwordController,
+                    hintText: 'Password',
+                    inputType: TextInputType.text,
+                    isPasswordField: true,
+                  ),
+                  const SizedBox(height: 10),
+                  // Forgot password link
+                  const ForgotPassword(),
+                  const SizedBox(height: 10),
+                  // Remember Me checkbox
+                  Row(
+                    children: [
+                      Checkbox(
+                        value: _rememberMe,
+                        onChanged: (val) {
+                          setState(() {
+                            _rememberMe = val ?? false;
+                          });
+                        },
                       ),
-                    ),
-                    child: _isSigning
-                        ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2.5,
-                            ),
-                          )
-                        : const Text(
-                            'Login',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
+                      const Text('Remember Me'),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  // Role selection
+                  Row(
+                    children: [
+                      const Text('Login as: ', style: TextStyle(fontWeight: FontWeight.bold)),
+                      const SizedBox(width: 10),
+                      DropdownButton<String>(
+                        value: _selectedRole,
+                        items: [
+                          DropdownMenuItem(
+                            value: UserRole.admin.name,
+                            child: Text('Admin (Authority: ${UserRole.admin.authorityLevel})'),
                           ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                // Social sign-in button
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    icon: Builder(
-                      builder: (context) {
-                        return Image.network(
-                          'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Google_%22G%22_Logo.svg/512px-Google_%22G%22_Logo.svg.png',
-                          width: 40,
-                          height: 40,
-                          fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) {
-                            // Fallback to a local asset if network fails
-                            return Image.asset(
-                              'assets/images/lolo.png', // Use a reliable local logo asset
-                              width: 40,
-                              height: 40,
-                              fit: BoxFit.contain,
-                            );
-                          },
-                        );
-                      },
-                    ),
-                    label: const Text(
-                      'Sign in with Google',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                    ),
-                    onPressed: _isSigning ? null : _signInWithGoogle,
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      side: BorderSide(color: Theme.of(context).colorScheme.primary),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                          DropdownMenuItem(
+                            value: UserRole.customer.name,
+                            child: Text('Customer (Authority: ${UserRole.customer.authorityLevel})'),
+                          ),
+                          DropdownMenuItem(
+                            value: UserRole.cashier.name,
+                            child: Text('Cashier (Authority: ${UserRole.cashier.authorityLevel})'),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedRole = value ?? UserRole.customer.name;
+                          });
+                        },
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 30),
+                  // Login button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 45,
+                    child: ElevatedButton(
+                      onPressed: _isSigning ? null : _signIn,
+                      child: _isSigning
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2.5,
+                              ),
+                            )
+                          : const Text(
+                              'Login',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 20),
-                // Sign up navigation
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text("Don't have an account?"),
-                    const SizedBox(width: 5),
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.pushAndRemoveUntil(
-                          context,
-                          MaterialPageRoute(
-                              builder: (context) => const SignUpPage()),
-                          (route) => false,
-                        );
-                      },
-                      child: Text(
-                        'Sign Up',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.bold,
+                  const SizedBox(height: 20),
+                  // Social sign-in button
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      icon: Builder(
+                        builder: (context) {
+                          return Image.network(
+                            'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Google_%22G%22_Logo.svg/512px-Google_%22G%22_Logo.svg.png',
+                            width: 40,
+                            height: 40,
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) {
+                              // Fallback to a local asset if network fails
+                              return Image.asset(
+                                'assets/images/lolo.png', // Use a reliable local logo asset
+                                width: 40,
+                                height: 40,
+                                fit: BoxFit.contain,
+                              );
+                            },
+                          );
+                        },
+                      ),
+                      label: const Text(
+                        'Sign in with Google',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                      onPressed: _isSigning ? null : _signInWithGoogle,
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
                         ),
                       ),
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                  const SizedBox(height: 20),
+                  // Sign up navigation
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text("Don't have an account?"),
+                      const SizedBox(width: 5),
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.pushAndRemoveUntil(
+                            context,
+                            MaterialPageRoute(
+                                builder: (context) => const SignUpPage()),
+                            (route) => false,
+                          );
+                        },
+                        child: Text(
+                          'Sign Up',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

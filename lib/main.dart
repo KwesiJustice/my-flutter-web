@@ -41,7 +41,6 @@ Future<void> main() async {
   await dotenv.load(fileName: 'assets/.env');
   setupLocator();
 
-
   final firebaseConfig = kIsWeb
       ? FirebaseOptions(
           apiKey: dotenv.env['FIREBASE_API_KEY'] ?? '',
@@ -75,6 +74,26 @@ Future<void> main() async {
     runApp(const FirebaseErrorApp());
     return;
   }
+
+  // Wrap MyApp with ErrorWidget.builder to catch build errors and show them
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    if (kDebugMode) {
+      // Print error details to console
+      print('Flutter Error: ${details.exceptionAsString()}');
+    }
+    return MaterialApp(
+      home: Scaffold(
+        appBar: AppBar(title: const Text('Error')),
+        body: Center(
+          child: Text(
+            'An error occurred:\n${details.exceptionAsString()}',
+            style: const TextStyle(color: Colors.red),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    );
+  };
 
   runApp(
     MultiProvider(
