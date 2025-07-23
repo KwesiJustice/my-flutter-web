@@ -56,3 +56,4 @@ This project is a starting point for a feature-rich POS application using Fireba
 - Use separate Firebase projects for dev/staging/prod.
 
 ---
+# my-flutter-web
