@@ -6,7 +6,7 @@ class AdminHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Accessibility: Focus traversal, button spacing, and error handling
-    void _navigate(BuildContext context, String route) {
+    void navigate(BuildContext context, String route) {
       try {
         Navigator.pushNamed(context, route);
       } catch (e) {
@@ -18,7 +18,7 @@ class AdminHomeScreen extends StatelessWidget {
 
     final List<_AdminAction> actions = [
       const _AdminAction('Inventory Management', Icons.inventory, '/inventory', ['admin']),
-      const _AdminAction('Register Product', Icons.add_box, '/home', ['admin', 'staff']),
+      const _AdminAction('Register Product', Icons.add_box, '/registerProduct', ['admin', 'staff']),
       const _AdminAction('User Management', Icons.people, '/user_management', ['admin']),
       const _AdminAction('Cart/Checkout', Icons.shopping_cart, '/cart', ['admin', 'staff']),
       const _AdminAction('Product List', Icons.list, '/product_list', ['admin', 'staff', 'viewer']),
@@ -70,7 +70,7 @@ class AdminHomeScreen extends StatelessWidget {
                       minimumSize: const Size.fromHeight(48),
                       textStyle: const TextStyle(fontSize: 16),
                     ),
-                    onPressed: () => _navigate(context, action.route),
+                    onPressed: () => navigate(context, action.route),
                   ),
                 )),
           ],

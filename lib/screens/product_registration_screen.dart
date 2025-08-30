@@ -1,13 +1,11 @@
-// import 'dart:io' show File;
-// import 'dart:math';
+import 'dart:io';
+import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-// import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-// import 'package:gallery_saver/gallery_saver.dart';
-// import 'package:path_provider/path_provider.dart';
+import 'package:gallery_saver/gallery_saver.dart';
+import 'package:path_provider/path_provider.dart';
 // import 'package:pdf/pdf.dart';
 // import 'package:pdf/widgets.dart' as pw;
 // import 'package:pos/features/user_auth/firebase_auth_implementation/firebase_auth_services.dart';
@@ -21,14 +19,7 @@ import 'package:flutter/services.dart';
 // import 'package:pos/utils/web_download_helper.dart';
 import 'package:pos/widgets/badge_widget.dart';
 import 'package:screenshot/screenshot.dart';
-// import 'package:pos/widgets/confetti_widget.dart';
-// import 'package:pos/widgets/recent_activity_widget.dart';
-// import 'package:printing/printing.dart';
-// import 'package:provider/provider.dart';
-// import 'package:qr_flutter/qr_flutter.dart';
-// import 'package:screenshot/screenshot.dart';
-// import 'package:share_plus/share_plus.dart';
-// import 'package:shared_preferences/shared_preferences.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 /// ProductRegistrationScreen allows admins to register products, generate QR codes, and manage inventory.
 ///
@@ -81,11 +72,14 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
   int _streak = 1;
   bool _onboardingShown = false;
 
+  String? _lastGeneratedCode;
+
   // Show onboarding dialog for first-time users
   @override
   void initState() {
     super.initState();
     _showOnboardingIfNeeded();
+    _uniqueCodeController.text = _generateUniqueCode();
   }
 
   Future<void> _showOnboardingIfNeeded() async {
@@ -196,14 +190,14 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
     }
     return null;
   }
-  String? _validateUniqueCode(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Unique code is required.';
-    }
-    if (value.length < 4) {
-      return 'Unique code must be at least 4 characters.';
-    }
-    return null;
+  // Removed _validateUniqueCode as per instructions
+
+  // Generate a random alphanumeric string of length 8
+  String _generateUniqueCode() {
+    const length = 8;
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    final rand = Random.secure();
+    return List.generate(length, (index) => chars[rand.nextInt(chars.length)]).join();
   }
 
   // Error handling for product registration using Form validation
@@ -213,7 +207,7 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
     }
     setState(() => _isProcessing = true);
     try {
-      final uniqueCode = _uniqueCodeController.text.trim();
+      final uniqueCode = _generateUniqueCode();
       // Check for duplicate unique code
       final query = await FirebaseFirestore.instance
           .collection('products')
@@ -239,13 +233,16 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Product registered successfully!')),
       );
+      setState(() {
+        _lastGeneratedCode = uniqueCode;
+      });
       _addToRecentProducts(product);
       _formKey.currentState!.reset();
       _nameController.clear();
       _priceController.clear();
       _quantityController.clear();
       _descriptionController.clear();
-      _uniqueCodeController.clear();
+      _uniqueCodeController.text = _generateUniqueCode();
     } on FirebaseException catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Firestore error: ${e.message}')),
@@ -258,11 +255,64 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
       setState(() => _isProcessing = false);
     }
   }
+
+  Future<void> _saveQRCode() async {
+    if (_lastGeneratedCode == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No QR code to save.')),
+      );
+      return;
+    }
+    try {
+      final imageBytes = await screenshotController.capture();
+      if (imageBytes == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to capture QR code.')),
+        );
+        return;
+      }
+      // Write bytes to a temporary file
+      final tempDir = await getTemporaryDirectory();
+      final file = await File('${tempDir.path}/qr_code.png').create();
+      await file.writeAsBytes(imageBytes);
+      // Save to gallery
+      final result = await GallerySaver.saveImage(
+        file.path,
+        albumName: 'POS_QRCodes',
+      );
+      if (result == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('QR code saved to gallery!')),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to save QR code.')),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error saving QR code: $e')),
+      );
+    }
+  }
   // Example build method for the registration form
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Register Product')),
+      appBar: AppBar(
+        title: const Text('Register Product'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.qr_code_2),
+            tooltip: 'QR Code Gallery',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (context) => const QRCodeGalleryScreen()),
+              );
+            },
+          ),
+        ],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Form(
@@ -272,8 +322,8 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (_showConfetti)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12.0),
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 12.0),
                     child: Icon(Icons.celebration, color: Colors.orange, size: 36),
                   ),
                 _buildTextFormField(
@@ -315,16 +365,32 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
                   icon: Icons.qr_code,
                   focusNode: _uniqueCodeFocus,
                   nextFocus: _descriptionFocus,
-                  validator: _validateUniqueCode,
-                  tooltip: 'Enter a unique code for the product',
+                  enabled: false,
+                  tooltip: 'Auto-generated unique code for the product',
                 ),
+                if (_lastGeneratedCode != null) ...[
+                  const SizedBox(height: 16),
+                  Screenshot(
+                    controller: screenshotController,
+                    child: QrImageView(
+                      data: _lastGeneratedCode!,
+                      size: 180.0,
+                      backgroundColor: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton.icon(
+                    icon: const Icon(Icons.save),
+                    label: const Text('Save QR Code'),
+                    onPressed: _saveQRCode,
+                  ),
+                ],
                 const SizedBox(height: 12),
                 _buildTextFormField(
                   controller: _descriptionController,
                   labelText: 'Description',
                   icon: Icons.description,
                   focusNode: _descriptionFocus,
-                  validator: null,
                   tooltip: 'Enter a description (optional)',
                 ),
                 const SizedBox(height: 24),
@@ -363,8 +429,8 @@ class ProductRegistrationScreenState extends State<ProductRegistrationScreen> {
 
 // Extracted widget for recent products list
 class _RecentProductsList extends StatelessWidget {
-  final List<Map<String, dynamic>> products;
   const _RecentProductsList({required this.products});
+  final List<Map<String, dynamic>> products;
 
   @override
   Widget build(BuildContext context) {
@@ -394,9 +460,9 @@ class _RecentProductsList extends StatelessWidget {
 
 // Extracted widget for badge row
 class _BadgeRow extends StatelessWidget {
+  const _BadgeRow({required this.streak, required this.total});
   final int streak;
   final int total;
-  const _BadgeRow({required this.streak, required this.total});
 
   @override
   Widget build(BuildContext context) {
@@ -416,4 +482,72 @@ class _BadgeRow extends StatelessWidget {
     );
   }
   // ...existing code...
+}
+
+// QR Code Gallery Screen to show all products' QR codes
+class QRCodeGalleryScreen extends StatefulWidget {
+  const QRCodeGalleryScreen({Key? key}) : super(key: key);
+
+  @override
+  State<QRCodeGalleryScreen> createState() => _QRCodeGalleryScreenState();
+}
+
+class _QRCodeGalleryScreenState extends State<QRCodeGalleryScreen> {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('QR Code Gallery'),
+      ),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('products')
+            .orderBy('createdAt', descending: true)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
+          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+            return const Center(child: Text('No products found.'));
+          }
+          final docs = snapshot.data!.docs;
+          return ListView.builder(
+            itemCount: docs.length,
+            itemBuilder: (context, index) {
+              final doc = docs[index];
+              final data = doc.data() as Map<String, dynamic>;
+              final name = data['name']?.toString() ?? '';
+              final uniqueCode = data['uniqueCode']?.toString() ?? '';
+              return Card(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 12),
+                      Center(
+                        child: QrImageView(
+                          data: uniqueCode,
+                          size: 120,
+                          backgroundColor: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text('Unique Code: $uniqueCode', style: const TextStyle(fontSize: 14)),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
 }

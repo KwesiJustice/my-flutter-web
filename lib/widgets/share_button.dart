@@ -35,12 +35,13 @@ class _ShareButtonState extends State<ShareButton> {
           ? null
           : () async {
               setState(() => _isSharing = true);
+              final scaffoldCtx = context;
               try {
                 await Share.share(widget.text, subject: widget.subject);
                 widget.onSuccess?.call();
               } catch (e) {
                 widget.onError?.call(e is Exception ? e : Exception(e.toString()));
-                ScaffoldMessenger.of(context).showSnackBar(
+                ScaffoldMessenger.of(scaffoldCtx).showSnackBar(
                   SnackBar(content: Text('Failed to share: $e')),
                 );
               } finally {

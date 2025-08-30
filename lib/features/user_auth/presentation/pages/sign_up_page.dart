@@ -2,11 +2,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/material.dart';
 import 'package:form_builder_validators/form_builder_validators.dart';
+import 'package:logger/logger.dart';
 import 'package:pos/features/user_auth/firebase_auth_implementation/firebase_auth_services.dart';
 // import 'package:google_sign_in/google_sign_in.dart';
 import 'package:pos/features/user_auth/presentation/pages/login_page.dart';
-import 'package:pos/features/user_auth/presentation/pages/phone_auth.dart';
-import 'package:pos/features/user_auth/presentation/widgets/form_container_widget.dart';
+import 'package:pos/global/app_routes.dart';
 import 'package:pos/global/toast.dart';
 import 'package:pos/models/user_role.dart';
 import 'package:pos/provider/user_provider.dart';
@@ -23,14 +23,16 @@ class SignUpPage extends StatefulWidget {
 class _SignUpPageState extends State<SignUpPage> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final FirebaseAuthService _authService = FirebaseAuthService();
+  final Logger _logger = Logger();
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController = TextEditingController();
-  bool isSigningUp = false;
-  bool _rememberMe = false;
+  // Role-based registration state
   String _selectedRole = UserRole.customer.name;
   final TextEditingController _adminCodeController = TextEditingController();
+  bool isSigningUp = false;
+  bool _rememberMe = false;
   // Password visibility toggle
   bool _isPasswordVisible = false;
   // Debounce for sign-up button
@@ -43,6 +45,79 @@ class _SignUpPageState extends State<SignUpPage> {
     await remoteConfig.setDefaults({'admin_invite_code': 'changeme'});
     await remoteConfig.fetchAndActivate();
     _cachedAdminCode = remoteConfig.getString('admin_invite_code');
+  }
+
+  Future<void> _showAccountExistsDialog(String email, List<String> methods) async {
+    // Build list of available actions based on sign-in methods
+    final canUseGoogle = methods.contains('google.com');
+    final canUsePassword = methods.contains('password');
+
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Account already exists'),
+        content: Text(
+          canUseGoogle
+              ? 'An account with this email exists and was created via Google Sign-In.'
+              : canUsePassword
+                  ? 'An account with this email already exists. You can login or reset your password.'
+                  : 'An account with this email already exists.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+            child: const Text('Cancel'),
+          ),
+          if (canUsePassword)
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginPage()),
+                );
+              },
+              child: const Text('Login'),
+            ),
+          if (canUseGoogle)
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                _signUpWithGoogle();
+              },
+              child: const Text('Sign in with Google'),
+            ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              // Trigger password reset flow
+              showToast(context: context, message: 'Password reset email will be sent.');
+              // We just call the auth service to send reset email
+              _authService.sendPasswordResetEmail(context, email);
+            },
+            child: const Text('Reset Password'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Map common FirebaseAuthException codes to user-friendly messages.
+  String _friendlyErrorMessage(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'invalid-email':
+        return 'The email address is badly formatted.';
+      case 'email-already-in-use':
+        return 'The email is already associated with an account. Try logging in.';
+      case 'weak-password':
+        return 'The password is too weak. Use at least 6 characters.';
+      case 'network-request-failed':
+        return 'Network error. Please check your internet connection.';
+      default:
+        return e.message ?? 'An error occurred. Please try again.';
+    }
   }
 
   @override
@@ -90,7 +165,6 @@ class _SignUpPageState extends State<SignUpPage> {
       data: Theme.of(context).copyWith(
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.teal, // Friendly & modern base color
-          brightness: Brightness.light,
         ),
         primaryColor: Colors.teal,
         appBarTheme: const AppBarTheme(
@@ -120,9 +194,11 @@ class _SignUpPageState extends State<SignUpPage> {
           centerTitle: true,
           elevation: 0,
         ),
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
+        body: Stack(
+          children: [
+            SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 15),
               child: Form(
                 key: _formKey,
@@ -215,42 +291,88 @@ class _SignUpPageState extends State<SignUpPage> {
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        const Text('Register as: ', style:
-                        TextStyle(fontWeight: FontWeight.bold)),
+                        const Text('Register as: ', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.cyanAccent)),
                         const SizedBox(width: 10),
-                        DropdownButton<String>(
-                          value: _selectedRole,
-                          items: [
-                            DropdownMenuItem(
-                              value: UserRole.admin.name,
-                              child: Text('Admin (Authority: ${UserRole.admin.authorityLevel})'),
+                        Expanded(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0B0B12),
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.cyanAccent.withOpacity(0.6),
+                                  blurRadius: 12,
+                                  spreadRadius: 2,
+                                ),
+                              ],
                             ),
-                            DropdownMenuItem(
-                              value: UserRole.customer.name,
-                              child: Text('Customer (Authority: ${UserRole.customer.authorityLevel})'),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<String>(
+                                value: _selectedRole,
+                                dropdownColor: const Color(0xFF0B0B12),
+                                style: const TextStyle(
+                                    color: Colors.cyanAccent, fontWeight: FontWeight.bold),
+                                iconEnabledColor: Colors.cyanAccent,
+                                borderRadius: BorderRadius.circular(12),
+                                items: [
+                                  DropdownMenuItem(
+                                    value: UserRole.admin.name,
+                                    child: Text(
+                                      'Admin (Authority: ${UserRole.admin.authorityLevel})',
+                                      style: const TextStyle(color: Colors.cyanAccent, fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: UserRole.customer.name,
+                                    child: Text(
+                                      'Customer (Authority: ${UserRole.customer.authorityLevel})',
+                                      style: const TextStyle(color: Colors.cyanAccent, fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: UserRole.cashier.name,
+                                    child: Text(
+                                      'Cashier (Authority: ${UserRole.cashier.authorityLevel})',
+                                      style: const TextStyle(color: Colors.cyanAccent, fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                                ],
+                                onChanged: (value) {
+                                  setState(() {
+                                    _selectedRole = value ?? UserRole.customer.name;
+                                  });
+                                },
+                              ),
                             ),
-                            DropdownMenuItem(
-                              value: UserRole.cashier.name,
-                              child: Text('Cashier (Authority: ${UserRole.cashier.authorityLevel})'),
-                            ),
-                          ],
-                          onChanged: (value) {
-                            setState(() {
-                              _selectedRole = value ?? UserRole.customer.name;
-                            });
-                          },
+                          ),
                         ),
                       ],
                     ),
                     if (_selectedRole == UserRole.admin.name)
                       Padding(
                         padding: const EdgeInsets.only(top: 10.0),
-                        child: TextField(
+                        child: TextFormField(
                           controller: _adminCodeController,
                           obscureText: true,
-                          decoration: const InputDecoration(
+                          style: const TextStyle(color: Colors.cyanAccent, fontWeight: FontWeight.bold),
+                          decoration: InputDecoration(
+                            filled: true,
+                            fillColor: const Color(0xFF0B0B12),
                             labelText: 'Admin Invite Code',
-                            prefixIcon: Icon(Icons.lock_outline),
+                            labelStyle: const TextStyle(color: Colors.cyanAccent, fontWeight: FontWeight.bold),
+                            prefixIcon: const Icon(Icons.lock_outline, color: Colors.cyanAccent),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Colors.cyanAccent),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Colors.cyanAccent, width: 2),
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                         ),
                       ),
@@ -282,58 +404,92 @@ class _SignUpPageState extends State<SignUpPage> {
                         width: double.infinity,
                         height: 45,
                         decoration: BoxDecoration(
-                          color: (isSigningUp || _debouncing)
-                              ? Theme.of(context).disabledColor
-                              : Theme.of(context).primaryColor,
-                          borderRadius: BorderRadius.circular(10),
+                          color: const Color(0xFF0B0B12),
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.cyanAccent.withOpacity(0.8),
+                              blurRadius: 16,
+                              spreadRadius: 3,
+                            ),
+                          ],
                         ),
-                        child: Center(
-                          child: isSigningUp
-                              ? const CircularProgressIndicator(color: Colors.white)
-                              : const Text(
+                        child: isSigningUp
+                            ? const Center(
+                                child: CircularProgressIndicator(
+                                  color: Colors.cyanAccent,
+                                ),
+                              )
+                            : const Center(
+                                child: Text(
                                   'Sign Up',
                                   style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold),
+                                    color: Colors.cyanAccent,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18,
+                                  ),
                                 ),
-                        ),
+                              ),
                       ),
                     ),
                     const SizedBox(height: 20),
-                    // Google sign-in button
+                    // Google sign-in button (neon style)
                     SizedBox(
                       width: double.infinity,
-                      child: OutlinedButton.icon(
-                        icon: Builder(
-                          builder: (context) {
-                            return Image.network(
-                              'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Google_%22G%22_Logo.svg/512px-Google_%22G%22_Logo.svg.png',
-                              height: 24,
-                              width: 24,
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) {
-                                // Fallback to a local asset if network fails
-                                return Image.asset(
-                                  'assets/images/lolo.png', // Use a reliable local logo asset
-                                  height: 24,
-                                  width: 24,
-                                  fit: BoxFit.contain,
-                                );
-                              },
-                            );
-                          },
-                        ),
-                        label: const Text(
-                          'Sign up with Google',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                        ),
-                        onPressed: isSigningUp ? null : _signUpWithGoogle,
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          side: const BorderSide(color: Colors.blue),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                      child: GestureDetector(
+                        onTap: isSigningUp ? null : _signUpWithGoogle,
+                        child: Container(
+                          height: 45,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0B0B12),
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.blueAccent.withOpacity(0.8),
+                                blurRadius: 16,
+                                spreadRadius: 3,
+                              ),
+                            ],
                           ),
+                          child: isSigningUp
+                              ? const Center(
+                                  child: CircularProgressIndicator(
+                                    color: Colors.blueAccent,
+                                  ),
+                                )
+                              : Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    // Google Logo with fallback
+                                    Builder(
+                                      builder: (context) {
+                                        return Image.network(
+                                          'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Google_%22G%22_Logo.svg/512px-Google_%22G%22_Logo.svg.png',
+                                          height: 24,
+                                          width: 24,
+                                          fit: BoxFit.contain,
+                                          errorBuilder: (context, error, stackTrace) {
+                                            return Image.asset(
+                                              'assets/images/lolo.png',
+                                              height: 24,
+                                              width: 24,
+                                              fit: BoxFit.contain,
+                                            );
+                                          },
+                                        );
+                                      },
+                                    ),
+                                    const SizedBox(width: 10),
+                                    const Text(
+                                      'Sign up with Google',
+                                      style: TextStyle(
+                                        color: Colors.blueAccent,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                         ),
                       ),
                     ),
@@ -360,34 +516,31 @@ class _SignUpPageState extends State<SignUpPage> {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text('Sign in with phone number '),
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                  builder: (context) =>
-                                      const PhoneAuthentication()),
-                            );
-                          },
-                          child: const Text(
-                            'Phone Authentication',
-                            style: TextStyle(
-                                fontWeight: FontWeight.bold, color: Colors.blue),
-                          ),
-                        ),
-                      ],
-                    ),
+                    // Phone authentication row removed
                   ],
+                ), // Column
+              ), // Form
+            ), // SingleChildScrollView
+          ), // Center
+        ), // SafeArea
+
+        // Full-screen loading overlay while signing up
+        if (isSigningUp)
+          Positioned.fill(
+            child: AbsorbPointer(
+              child: Container(
+                color: Colors.black.withOpacity(0.45),
+                alignment: Alignment.center,
+                child: const CircularProgressIndicator(
+                  color: Colors.cyanAccent,
                 ),
               ),
             ),
           ),
-        ),
-      ),
-    );
+      ],
+    ), // Stack
+  ), // Scaffold
+); // Theme
   }
 
   // A method to build reusable form input fields
@@ -400,14 +553,42 @@ class _SignUpPageState extends State<SignUpPage> {
     TextInputType? inputType,
     Widget? suffixIcon,
   }) {
-    return FormContainerWidget(
-      icon: icon,
+    return TextFormField(
       controller: controller,
-      hintText: hintText,
-      inputType: inputType ?? (isPasswordField ? TextInputType.text : TextInputType.text),
-      isPasswordField: isPasswordField,
+      keyboardType: inputType ?? (isPasswordField ? TextInputType.text : TextInputType.text),
+      obscureText: isPasswordField && !_isPasswordVisible,
       validator: validator,
-      suffixIcon: suffixIcon,
+      style: const TextStyle(
+        color: Colors.cyanAccent,
+        fontWeight: FontWeight.bold,
+      ),
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: const Color(0xFF0B0B12),
+        labelText: hintText,
+        labelStyle: const TextStyle(
+          color: Colors.cyanAccent,
+          fontWeight: FontWeight.bold,
+        ),
+        hintText: hintText,
+        hintStyle: const TextStyle(
+          color: Colors.cyanAccent,
+          fontWeight: FontWeight.bold,
+        ),
+        prefixIcon: Icon(icon, color: Colors.cyanAccent),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Colors.cyanAccent, width: 1.5),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Colors.cyanAccent, width: 2),
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        suffixIcon: suffixIcon,
+      ),
     );
   }
 
@@ -437,10 +618,24 @@ class _SignUpPageState extends State<SignUpPage> {
     await _handleRememberMe(email);
 
     try {
+      _logger.i('signUp:attempt email=$email role=$role username=$username');
+      // Check if an account already exists for this email and provide a helpful message
+      final existingMethods = await _authService.getSignInMethodsForEmail(email);
+      _logger.i('signUp:existingMethods=${existingMethods.join(',')}');
+      if (existingMethods.isNotEmpty) {
+  // Show a dialog with next steps instead of a simple toast
+  await _showAccountExistsDialog(email, existingMethods);
+  setState(() { isSigningUp = false; });
+  return;
+      }
+
+      _logger.i('signUp:calling auth service for $email');
       final user = await _authService.signUpWithEmailAndPassword(
         context, email, password, username, roles: [role],
       );
-      if (user != null) {
+      _logger.i('signUp:service returned user=${user?.uid}');
+  if (user != null) {
+        _logger.i('signUp:created uid=${user.uid} — navigating to home for role=$role');
         // Save roles in shared preferences
         final prefs = await SharedPreferences.getInstance();
         await prefs.setStringList('user_roles', [role]);
@@ -449,14 +644,20 @@ class _SignUpPageState extends State<SignUpPage> {
           final userProvider = Provider.of<UserProvider>(context, listen: false);
           userProvider.setRoles([role]);
         }
-        showToast(context: context, message: 'User successfully created as $role');
-        await user.sendEmailVerification();
-        showToast(context: context, message: 'Verification email sent. Please check your inbox.');
-        Navigator.pushReplacementNamed(context, '/home');
+  showToast(context: context, message: 'User successfully created as $role');
+        // Centralized navigation: go to AppRoutes.home and let the home
+        // route decide which role-specific screen to show.
+        if (mounted) {
+          Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (route) => false);
+        }
       }
     } catch (e) {
       if (mounted) {
-        showToast(context: context, message: 'An error occurred after signup: $e');
+        if (e is FirebaseAuthException) {
+          showToast(context: context, message: _friendlyErrorMessage(e));
+        } else {
+          showToast(context: context, message: 'An error occurred after signup: $e');
+        }
       }
     } finally {
       setState(() {
@@ -485,21 +686,18 @@ class _SignUpPageState extends State<SignUpPage> {
         if (mounted) {
           Provider.of<UserProvider>(context, listen: false).setRoles(roles);
           showToast(context: context, message: 'Signed up with Google');
-          // Navigate to role-based home
-          if (roles.contains('admin')) {
-            Navigator.pushReplacementNamed(context, '/admin_home');
-          } else if (roles.contains('cashier')) {
-            Navigator.pushReplacementNamed(context, '/cashier_home');
-          } else {
-            Navigator.pushReplacementNamed(context, '/customer_home');
+          // Centralized navigation: go to AppRoutes.home and let the app decide
+          // which role-specific screen to show.
+          if (mounted) {
+            Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (route) => false);
           }
         }
       } else {
         showToast(context: context, message: 'Google sign-in failed. Please try again.');
       }
     } catch (e) {
-      if (e is FirebaseAuthException && e.code == 'network-request-failed') {
-        showToast(context: context, message: 'No internet connection. Please check your network.');
+      if (e is FirebaseAuthException) {
+        showToast(context: context, message: _friendlyErrorMessage(e));
       } else {
         showToast(context: context, message: 'Google sign-in error: $e');
       }

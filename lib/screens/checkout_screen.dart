@@ -175,7 +175,7 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  Future<void> saveTransaction(String paymentMethod, 
+  Future<void> saveTransaction(String paymentMethod,
   double amount, double change) async {
     await FirebaseFirestore.instance.collection('transactions').add({
       'paymentMethod': paymentMethod,

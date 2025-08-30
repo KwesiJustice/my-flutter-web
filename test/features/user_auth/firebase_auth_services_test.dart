@@ -4,6 +4,7 @@ import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in_mocks/google_sign_in_mocks.dart';
 import 'package:pos/features/user_auth/firebase_auth_implementation/firebase_auth_services.dart';
+import 'package:pos/features/user_auth/firebase_auth_implementation/password_verifier.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -29,17 +30,23 @@ void main() {
   setUp(() async {
     // We use special mock packages that can fake the static `instance`
     // getters on Firebase services.
-    mockAuth = MockFirebaseAuth(mockUser: mockUser);
+  mockAuth = MockFirebaseAuth(mockUser: mockUser);
     fakeFirestore = FakeFirebaseFirestore();
     mockGoogleSignIn = MockGoogleSignIn();
 
     // Inject the mock dependencies into the service.
-    authService = FirebaseAuthService(
-        auth: mockAuth, firestore: fakeFirestore, googleSignIn: mockGoogleSignIn);
+  authService = FirebaseAuthService(
+    auth: mockAuth,
+    firestore: fakeFirestore,
+    googleSignIn: mockGoogleSignIn,
+    passwordVerifier: FirestorePasswordVerifier(),
+  );
 
     // Set up a mock for SharedPreferences
     SharedPreferences.setMockInitialValues({});
   });
+
+  // ...existing code...
 
   group('FirebaseAuthService Unit Tests', () {
     group('signUpWithEmailAndPassword', () {

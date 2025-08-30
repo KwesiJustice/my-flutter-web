@@ -1,725 +1,957 @@
-// DEPRECATED: This file has been renamed to product_registration_screen.dart.
-// Please update all imports and usages to product_registration_screen.dart and DELETE THIS FILE to avoid confusion and errors.
-// This file is not maintained and may not compile or work as expected.
+// 🚀 Inventory Screen — 2025 Hybrid Rewrite
+// Vibes: Material 3 + custom design polish
+// Features: Product Grid, Add/Edit/Delete, Realtime Firestore, Prefix Search
 
-// This file is deprecated and should be deleted. Please use product_registration_screen.dart instead.
-
-// This file is deprecated and should not be used. Please use product_registration_screen.dart instead.
-
-
-
-import 'dart:math';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
-import 'package:pos/features/user_auth/firebase_auth_implementation/firebase_auth_services.dart';
-import 'package:screenshot/screenshot.dart';
-import 'package:provider/provider.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:pos/widgets/badge_widget.dart';
-import 'package:pos/widgets/recent_activity_widget.dart';
-import 'package:pos/widgets/confetti_widget.dart';
-import 'package:pos/screens/qr_code_display_screen.dart';
-import 'package:pos/screens/qr_scanner.dart';
-import 'package:pos/screens/product_list_screen.dart';
-import 'package:pos/screens/unique_code_display_screen.dart';
-import 'package:pos/screens/cart_screen.dart';
-import 'package:pos/theme/theme_provider.dart';
-import 'package:pos/provider/user_provider.dart';
-import 'package:printing/printing.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
-import 'package:gallery_saver/gallery_saver.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:qr_flutter/qr_flutter.dart';
-import 'dart:io';
-import 'package:pos/utils/web_download_helper.dart';
-import 'package:flutter/services.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/animation.dart';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:pos/provider/user_provider.dart';
+import 'package:pos/theme/theme_provider.dart';
+import 'package:provider/provider.dart';
 
 class RegisterProductTempScreen extends StatefulWidget {
   const RegisterProductTempScreen({super.key});
 
   @override
-  State<RegisterProductTempScreen> createState() => _RegisterProductTempScreenState();
+  State<RegisterProductTempScreen> createState() =>
+      _RegisterProductTempScreenState();
 }
 
-class _RegisterProductTempScreenState extends State<RegisterProductTempScreen> {
-  final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _priceController = TextEditingController();
-  final TextEditingController _descriptionController = TextEditingController();
-  final TextEditingController _quantityController = TextEditingController();
-  final TextEditingController _uniqueCodeController = TextEditingController();
-  final ScreenshotController screenshotController = ScreenshotController();
-  bool _isProcessing = false;
-  String? _generatedQRCode;
-  bool _showConfetti = false;
-  int _productsRegistered = 0;
-  List<Map<String, dynamic>> _recentProducts = [];
-  List<Map<String, dynamic>> _cartItems = [];
-  List<String> _scannedQRCodes = [];
-  bool _onboardingShown = false;
-  int _streak = 1;
+class _RegisterProductTempScreenState
+    extends State<RegisterProductTempScreen> {
+  // filter + sort
+  String _filter = 'all';
+  String _sort = 'newest';
+
+  // add/edit form state
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _priceController = TextEditingController();
+  final _qtyController = TextEditingController();
+  XFile? _pickedImage;
+  bool _isSubmitting = false;
+  String? _editingProductId;
+  String? _editingImageUrl;
+
+  final _picker = ImagePicker();
 
   @override
   void dispose() {
     _nameController.dispose();
     _priceController.dispose();
-    _descriptionController.dispose();
-    _quantityController.dispose();
-    _uniqueCodeController.dispose();
+    _qtyController.dispose();
     super.dispose();
   }
 
-  // ...existing code...
+  bool _isAdmin(BuildContext context) =>
+      Provider.of<UserProvider>(context, listen: false).roles.contains('admin');
 
-// Method to generate a unique number
-
-String _generateUniqueNumber() {
-  final random = Random();
-  final uniqueNumber = random.nextInt(1000000).toString().padLeft(6, '0');
-  return uniqueNumber;
-}
-
-// Method to register product and generate QR code
-Future<void> _registerProduct() async {
-  final name = _nameController.text.trim();
-  final priceText = _priceController.text.trim();
-  final description = _descriptionController.text.trim();
-  final quantityText = _quantityController.text.trim();
-
-  if (name.isEmpty || priceText.isEmpty || description.isEmpty || quantityText.isEmpty) {
-    _showSnackBar('All fields are required', isError: true);
-    return;
-  }
-
-  double? price;
-  int? quantity;
-
-  try {
-    price = double.parse(priceText);
-    quantity = int.parse(quantityText);
-    if (price <= 0 || quantity <= 0) {
-      throw const FormatException('Price and quantity must be greater than 0');
-    }
-  } catch (e) {
-    _showSnackBar('Enter a valid price and quantity', isError: true);
-    return;
-  }
-
-  setState(() {
-    _isProcessing = true;
-  });
-
-  try {
-    final uniqueNumber = _generateUniqueNumber();
-    final productRef = await FirebaseFirestore.instance.collection('products').add({
-      'name': name,
-      'price': price,
-      'description': description,
-      'quantity': quantity,
-      'uniqueNumber': uniqueNumber,
-      'qrCode': 'qrCode',
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-
-    await productRef.update({'qrCode': productRef.id});
-
-    setState(() {
-      _generatedQRCode = productRef.id;
-      _nameController.clear();
-      _priceController.clear();
-      _descriptionController.clear();
-      _quantityController.clear();
-      _showConfetti = true;
-      _productsRegistered++;
-      _recentProducts.insert(0, {
-        'id': productRef.id,
-        'name': name,
-      });
-      if (_recentProducts.length > 3) _recentProducts = _recentProducts.sublist(0, 3);
-    });
-
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) setState(() => _showConfetti = false);
-    });
-
-    _showSnackBar('Product registered successfully!');
-  } catch (e) {
-    _showSnackBar('Failed to register product: $e', isError: true);
-  } finally {
-    if (mounted) {
-      setState(() {
-        _isProcessing = false;
-      });
-    }
-  }
-}
-
-// Method to retrieve product by unique number
-Future<void> _fetchProductByUniqueNumber() async {
-  final uniqueCode = _uniqueCodeController.text.trim();
-  if (uniqueCode.isEmpty) {
-    _showSnackBar('Please enter the unique code', isError: true);
-    return;
-  }
-
-  try {
-    final querySnapshot = await FirebaseFirestore.instance
-        .collection('products')
-        .where('uniqueNumber', isEqualTo: uniqueCode)
-        .get();
-
-    if (querySnapshot.docs.isNotEmpty) {
-      final productData = querySnapshot.docs.first.data();
-      final productId = querySnapshot.docs.first.id;
-
-      // Check if the product is already in the cart
-      final existingCartItemIndex =
-          _cartItems.indexWhere((item) => item['id'] == productId);
-
-      setState(() {
-        if (existingCartItemIndex != -1) {
-          // Increment quantity if the item is already in the cart
-          _cartItems[existingCartItemIndex]['quantity']++;
-        } else {
-          // Add a new item to the cart
-          _cartItems.add({
-            'id': productId,
-            'name': productData['name'],
-            'price': productData['price'],
-            'description': productData['description'],
-            'quantity': 1, // Default quantity for a new cart item
-          });
-        }
-      });
-
-      _showSnackBar('Product added to cart!');
-    } else {
-      _showSnackBar('No product found with this code', isError: true);
-    }
-  } catch (e) {
-    _showSnackBar('Error fetching product: $e', isError: true);
-  }
-}
-
-// Method to scan QR code
-Future<void> _scanQRCode() async {
-  final scannedCode = await Navigator.push<String>(
-    context,
-    MaterialPageRoute(builder: (context) => const QRScannerScreen()),
-  );
-
-  if (scannedCode == null || scannedCode.isEmpty) {
-    debugPrint('No QR code scanned or scan cancelled.');
-    return;
-  }
-  debugPrint('Scanned QR code: $scannedCode');
-
-  try {
-    // Query by uniqueNumber instead of document ID
-    final querySnapshot = await FirebaseFirestore.instance
-        .collection('products')
-        .where('uniqueNumber', isEqualTo: scannedCode)
-        .limit(1)
-        .get();
-
-    if (querySnapshot.docs.isEmpty) {
-      debugPrint('No product found for uniqueNumber: $scannedCode');
-      _showSnackBar('Product not found!', isError: true);
-      return;
-    }
-
-    final productData = querySnapshot.docs.first.data();
-    final productId = querySnapshot.docs.first.id;
-    final existingIndex =
-        _cartItems.indexWhere((item) => item['id'] == productId);
-
-    setState(() {
-      if (!_scannedQRCodes.contains(productId)) {
-        _scannedQRCodes.add(productId);
-      }
-      if (existingIndex != -1) {
-        _cartItems[existingIndex]['quantity']++;
-        debugPrint('Incremented quantity for product $productId in cart.');
-      } else {
-        _cartItems.add({
-          'id': productId,
-          'name': productData['name'],
-          'price': productData['price'],
-          'description': productData['description'],
-          'quantity': 1,
-        });
-        debugPrint('Added product $productId to cart.');
-      }
-    });
-
-    _showSnackBar("${productData['name']} added to cart!");
-  } catch (e, stack) {
-    debugPrint('Error during QR scan add-to-cart: $e\n$stack');
-    _showSnackBar('Error: $e', isError: true);
-  }
-}
-
-// Method to capture screenshot of QR code
-Future<void> _captureQRCodeScreenshot() async {
-  if (_generatedQRCode == null) {
-    _showSnackBar('No QR Code generated to save.', isError: true);
-    return;
-  }
-  try {
-    if (kIsWeb) {
-      // Web: capture and trigger download
-      final imageBytes = await screenshotController.capture();
-      if (imageBytes == null) {
-        _showSnackBar('Failed to capture QR Code image.', isError: true);
-        return;
-      }
-      downloadImageWeb(imageBytes, '${_generatedQRCode!}.png');
-      _showSnackBar('QR Code downloaded.');
-      setState(() {
-        _scannedQRCodes.add(_generatedQRCode!);
-      });
-      return;
-    }
-    // ...existing code for mobile/desktop...
-    final directory = await getApplicationDocumentsDirectory();
-    final imageFilePath = await screenshotController.captureAndSave(
-      directory.path,
-      fileName: '${_generatedQRCode!}.png',
-    );
-    if (imageFilePath == null) {
-      _showSnackBar('Failed to capture QR Code image.', isError: true);
-      return;
-    }
-    // Try saving to gallery
-    try {
-      final saved = await GallerySaver.saveImage(imageFilePath);
-      if (saved == true) {
-        _showSnackBar('QR Code saved to gallery and at $imageFilePath.');
-      } else {
-        _showSnackBar('QR Code saved at $imageFilePath but not in gallery.');
-      }
-    } catch (e) {
-      _showSnackBar('Saved to app storage but failed to save to gallery: $e', isError: true);
-    }
-    setState(() {
-      _scannedQRCodes.add(_generatedQRCode!);
-    });
-  } catch (e, stack) {
-    debugPrint('Error saving QR: $e\n$stack');
-    _showSnackBar('Failed to save QR Code: $e', isError: true);
-  }
-}
-
-Future<void> _printQRCode() async {
-  if (_generatedQRCode != null) {
-    final image = await screenshotController.capture();
-    if (image != null) {
-    await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async {
-        final doc = pw.Document();
-        final imageWidget = pw.MemoryImage(image);
-        doc.addPage(
-          pw.Page(
-            build: (pw.Context context) {
-              return pw.Center(
-                child: pw.Image(imageWidget),
-              );
-            },
-          ),
-        );
-        return doc.save();
-      },
-    );
-    _showSnackBar('Printing QR Code...');
-    } else {
-      _showSnackBar('Failed to capture QR Code for printing.', isError: true);
-    }
-  }
-}
-
-void _navigateToQRCodeDisplayScreen() {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) =>
-          QRCodeDisplayScreen(scannedQRCodes: _scannedQRCodes),
-    ),
-  );
-}
-
-/// Updates and returns the user's login streak.
-/// Handles time zone edge cases and ensures streak is only incremented once per day.
-Future<int> updateAndGetStreak() async {
-  final user = FirebaseAuth.instance.currentUser;
-  final username = user?.displayName ?? user?.email?.split('@').first ?? 'user';
-  final prefs = await SharedPreferences.getInstance();
-  final lastLogin = prefs.getString('lastLoginDate_$username');
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day); // Only date part
-  int streak = prefs.getInt('loginStreak_$username') ?? 0;
-
-  if (lastLogin == null) {
-    streak = 1;
-  } else {
-    final lastDate = DateTime.parse(lastLogin);
-    final lastDateOnly = DateTime(lastDate.year, lastDate.month, lastDate.day);
-    final diff = today.difference(lastDateOnly).inDays;
-    if (diff == 1) {
-      streak += 1;
-    } else if (diff > 1) {
-      streak = 1;
-    }
-    // If diff == 0, do nothing (already logged in today)
-  }
-  await prefs.setString('lastLoginDate_$username', today.toIso8601String());
-  await prefs.setInt('loginStreak_$username', streak);
-  // TODO: Send analytics event for streak update
-  return streak;
-}
-
-// Utility method to show a SnackBar for errors and info
-void _showSnackBar(String message, {bool isError = false}) {
-  if (mounted) {
+  void _showSnack(String msg, {bool error = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? Colors.red : null,
+        content: Text(msg),
+        backgroundColor: error ? Colors.red : null,
       ),
     );
   }
-}
 
-bool _isAdmin(BuildContext context) {
-  final userProvider = Provider.of<UserProvider>(context, listen: false);
-  return userProvider.roles.contains('admin');
-}
+  Future<void> _pickImage() async {
+    final picked =
+        await _picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+    if (picked != null) setState(() => _pickedImage = picked);
+  }
 
-@override
-void initState() {
-  super.initState();
-  updateAndGetStreak().then((value) {
-    if (mounted) setState(() => _streak = value);
-  });
-  // Show onboarding dialog for first-time users
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (!_onboardingShown) {
-      _showOnboardingDialog();
-      _onboardingShown = true;
+  Future<String?> _uploadImage(String docId) async {
+    if (_pickedImage == null) return _editingImageUrl;
+    final storageRef =
+        FirebaseStorage.instance.ref().child('product_images/$docId');
+
+    // delete old image if exists
+    if (_editingImageUrl != null && _editingImageUrl!.isNotEmpty) {
+      try {
+        await FirebaseStorage.instance.refFromURL(_editingImageUrl!).delete();
+      } catch (_) {}
     }
-  });
-}
 
-/// Shows an onboarding/help dialog for first-time users.
-void _showOnboardingDialog() {
-  showDialog(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Welcome to Product Registration'),
-      content: const Text(
-        'Here you can register new products, generate and print QR codes, and manage your inventory.\n\n'
-        'Tips:\n- Fill all fields before registering.\n- Use the unique code or scan QR to add products to cart.\n- Use the menu for stats and logout.'
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Got it!'),
-        ),
-      ],
-    ),
-  );
-}
-
-@override
-Widget build(BuildContext context) {
-  final isAdmin = _isAdmin(context);
-  if (!isAdmin) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Product Registration')),
-      body: const Center(child: Text('You do not have permission to access this page.')),
-    );
+    if (kIsWeb) {
+      final bytes = await _pickedImage!.readAsBytes();
+      final snapshot =
+          await storageRef.putData(Uint8List.fromList(bytes)).whenComplete(() {});
+      return await snapshot.ref.getDownloadURL();
+    } else {
+      final snapshot =
+          await storageRef.putFile(File(_pickedImage!.path)).whenComplete(() {});
+      return await snapshot.ref.getDownloadURL();
+    }
   }
-  final themeProvider = Provider.of<ThemeProvider>(context);
-  final user = FirebaseAuth.instance.currentUser;
-  final username = user?.displayName ?? user?.email?.split('@').first ?? 'User';
-  return Scaffold(
-    appBar: AppBar(
-      title: const Text('Product Registration'),
-      actions: [
-        PopupMenuButton<String>(
-          onSelected: (value) async {
-            if (value == 'logout') {
-              final authService = FirebaseAuthService();
-              await authService.signOut(context);
-              if (!mounted) return;
-              Provider.of<UserProvider>(context, listen: false).logout();
-              Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
-            } else if (value == 'display') {
-              _navigateToQRCodeDisplayScreen();
-            } else if (value == 'stats') {
-              // Navigate to user stats screen (to be implemented)
-              Navigator.pushNamed(context, '/user_stats');
-            }
-          },
-          itemBuilder: (context) => [
-            const PopupMenuItem(
-              value: 'display',
-              child: Text('Show Scanned QR Codes'),
-            ),
-            const PopupMenuItem(
-              value: 'stats',
-              child: Text('User Stats'),
-            ),
-            const PopupMenuItem(
-              value: 'logout',
-              child: Text('Logout'),
-            ),
-          ],
-        ),
-        IconButton(
-          icon: Icon(
-              themeProvider.isDarkMode ? Icons.dark_mode : Icons.light_mode),
-          onPressed: themeProvider.toggleTheme,
-        ),
-      ],
-    ),
-    body: Stack(
-      children: [
-        // Animated background for visual polish
-        Positioned.fill(
-          child: AnimatedOpacity(
-            opacity: _showConfetti ? 0.7 : 1.0,
-            duration: const Duration(milliseconds: 600),
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Theme.of(context).colorScheme.primary.withAlpha((0.08 * 255).toInt()),
-                    Theme.of(context).colorScheme.secondary.withAlpha((0.08 * 255).toInt()),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+
+  Future<void> _showProductSheet({Map<String, dynamic>? product}) async {
+    // reset / prefill form
+    _editingProductId = product?['id'];
+    _editingImageUrl = product?['imageUrl'];
+    _nameController.text = product?['name'] ?? '';
+    _priceController.text = product?['price']?.toString() ?? '';
+    _qtyController.text = product?['quantity']?.toString() ?? '';
+    _pickedImage = null;
+
+    await showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding:
+            MediaQuery.of(ctx).viewInsets.add(const EdgeInsets.all(16.0)),
+        child: Form(
+          key: _formKey,
+          child: Wrap(
+            runSpacing: 16,
+            children: [
+              Center(
+                child: Text(
+                  _editingProductId == null
+                      ? 'Add New Product'
+                      : 'Edit Product',
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
-            ),
+              TextFormField(
+                controller: _nameController,
+                decoration: const InputDecoration(labelText: 'Product name'),
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? 'Enter name' : null,
+              ),
+              TextFormField(
+                controller: _priceController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'Price'),
+                validator: (v) =>
+                    double.tryParse(v ?? '') == null ? 'Enter valid price' : null,
+              ),
+              TextFormField(
+                controller: _qtyController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Stock qty'),
+                validator: (v) =>
+                    int.tryParse(v ?? '') == null ? 'Enter valid qty' : null,
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: _pickedImage == null
+                        ? OutlinedButton.icon(
+                            onPressed: _pickImage,
+                            icon: const Icon(Icons.image),
+                            label: const Text('Pick image'),
+                          )
+                        : InkWell(
+                            onTap: _pickImage,
+                            child: SizedBox(
+                              height: 100,
+                              child: kIsWeb
+                                  ? Image.network(_pickedImage!.path)
+                                  : Image.file(File(_pickedImage!.path)),
+                            ),
+                          ),
+                  ),
+                  const SizedBox(width: 16),
+                  FilledButton(
+                    onPressed: _isSubmitting
+                        ? null
+                        : () async {
+                            if (!_formKey.currentState!.validate()) return;
+                            await _saveProduct();
+                            if (mounted) Navigator.pop(context);
+                          },
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            height: 16,
+                            width: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Text('Save'),
+                  ),
+                ],
+              )
+            ],
           ),
         ),
-        SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+    );
+  }
+
+  Future<void> _saveProduct() async {
+    setState(() => _isSubmitting = true);
+    try {
+      if (_editingProductId == null) {
+        // new
+        final doc = await FirebaseFirestore.instance
+            .collection('products')
+            .add({
+          'name': _nameController.text.trim(),
+          'price': double.parse(_priceController.text.trim()),
+          'quantity': int.parse(_qtyController.text.trim()),
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+        final url = await _uploadImage(doc.id);
+        if (url != null) await doc.update({'imageUrl': url});
+      } else {
+        // update
+        final docRef = FirebaseFirestore.instance
+            .collection('products')
+            .doc(_editingProductId);
+        final url = await _uploadImage(_editingProductId!);
+        await docRef.update({
+          'name': _nameController.text.trim(),
+          'price': double.parse(_priceController.text.trim()),
+          'quantity': int.parse(_qtyController.text.trim()),
+          'imageUrl': url,
+        });
+      }
+      _showSnack('Product saved');
+    } catch (e) {
+      _showSnack('Error: $e', error: true);
+    } finally {
+      setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _deleteProduct(String id, String? url) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog.adaptive(
+        title: const Text('Delete Product?'),
+        content: const Text('This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await FirebaseFirestore.instance.collection('products').doc(id).delete();
+      if (url != null && url.isNotEmpty) {
+        try {
+          await FirebaseStorage.instance.refFromURL(url).delete();
+        } catch (_) {}
+      }
+      _showSnack('Product deleted');
+    }
+  }
+
+  List<Map<String, dynamic>> _applyFilterAndSort(
+      Iterable<QueryDocumentSnapshot> docs) {
+    final products = docs.map((d) {
+      final data = d.data() as Map<String, dynamic>;
+      return {
+        'id': d.id,
+        'name': data['name'] ?? '',
+        'price': (data['price'] as num?)?.toDouble() ?? 0.0,
+        'quantity': (data['quantity'] as num?)?.toInt() ?? 0,
+        'imageUrl': data['imageUrl'],
+        'createdAt': data['createdAt'],
+      };
+    }).toList();
+
+    // filter
+    var filtered = products;
+    if (_filter == 'in_stock') {
+      filtered = products.where((p) => (p['quantity'] as int) > 0).toList();
+    } else if (_filter == 'out_of_stock') {
+      filtered = products.where((p) => (p['quantity'] as int) <= 0).toList();
+    }
+
+    // sort
+    if (_sort == 'newest') {
+      filtered.sort((a, b) {
+        final aTime = (a['createdAt'] as Timestamp?)?.millisecondsSinceEpoch ?? 0;
+        final bTime = (b['createdAt'] as Timestamp?)?.millisecondsSinceEpoch ?? 0;
+        return bTime.compareTo(aTime);
+      });
+    } else if (_sort == 'price_asc') {
+      filtered.sort((a, b) =>
+          (a['price'] as double).compareTo(b['price'] as double));
+    } else if (_sort == 'price_desc') {
+      filtered.sort((a, b) =>
+          (b['price'] as double).compareTo(a['price'] as double));
+    } else if (_sort == 'name_asc') {
+      filtered.sort((a, b) =>
+          (a['name'] as String).compareTo(b['name'] as String));
+    }
+    return filtered;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final themeProvider = Provider.of<ThemeProvider>(context);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF0E0E1C),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF0E0E1C),
+        elevation: 0,
+        title: const Text(
+          'INVENTORY',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 22,
+            letterSpacing: 2.5,
+          ),
+        ),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.search, color: Colors.white),
+            onPressed: () => showSearch(
+                context: context, delegate: _ProductSearchDelegate(_isAdmin)),
+          ),
+          IconButton(
+            icon: Icon(
+              themeProvider.isDarkMode ? Icons.dark_mode : Icons.light_mode,
+              color: Colors.white,
+            ),
+            onPressed: themeProvider.toggleTheme,
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // filter + sort row
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10),
+            child: Row(
               children: [
-                if (user != null)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Welcome, $username!',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                    ),
-                  ),
-                // Show streak value below welcome message
-                Padding(
-                  padding: const EdgeInsets.only(top: 4.0, bottom: 8.0),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.local_fire_department, color: Colors.orange, size: 20),
-                      const SizedBox(width: 6),
-                      Text('Streak: $_streak', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                    ],
-                  ),
+                // Custom pill-style filter chips
+                _InventoryFilterChip(
+                  label: 'All',
+                  selected: _filter == 'all',
+                  onTap: () => setState(() => _filter = 'all'),
+                  selectedColor: const Color(0xFF2563EB),
+                  unselectedBorder: Colors.transparent,
+                  selectedTextColor: Colors.white,
+                  unselectedTextColor: Colors.white,
                 ),
-                if (_productsRegistered == 1)
-                  const BadgeWidget(label: 'First Product!', icon: Icons.emoji_events),
-                if (_productsRegistered == 10)
-                  const BadgeWidget(label: '10 Products Registered!', icon: Icons.star),
-                const SizedBox(height: 8),
-                RecentActivityWidget(recentItems: _recentProducts),
-                const SizedBox(height: 8),
-                // This file is deprecated. Please use ProductRegistrationScreen instead.
-                // The following fields are not functional in this deprecated file.
-                // See product_registration_screen.dart for the correct implementation.
-                const SizedBox(height: 16.0),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    icon: _isProcessing
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Icon(Icons.qr_code_2),
-                    label: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
-                      child: _isProcessing
-                          ? const Text('Registering...')
-                          : const Text('Register Product and Generate QR Code'),
-                    ),
-                    onPressed: _isProcessing ? null : _registerProduct,
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      textStyle: const TextStyle(fontWeight: FontWeight.bold),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                  ),
+                const SizedBox(width: 8),
+                _InventoryFilterChip(
+                  label: 'In Stock',
+                  selected: _filter == 'in_stock',
+                  onTap: () => setState(() => _filter = 'in_stock'),
+                  selectedColor: Colors.transparent,
+                  unselectedBorder: Colors.white24,
+                  selectedTextColor: Colors.white,
+                  unselectedTextColor: Colors.white70,
                 ),
-                const SizedBox(height: 24.0),
-                // _buildTextField(
-                //   controller: _uniqueCodeController,
-                //   labelText: 'Enter Unique Code to Add to Cart',
-                //   icon: Icons.numbers_outlined,
-                //   decoration: const InputDecoration(
-                //     labelText: 'Enter Unique Code to Add to Cart',
-                //     border: OutlineInputBorder(),
-                //     enabledBorder: OutlineInputBorder(),
-                //   ),
-                // ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: _fetchProductByUniqueNumber,
-                  child: const Text('Fetch and Add to Cart'),
+                const SizedBox(width: 8),
+                _InventoryFilterChip(
+                  label: 'Out of Stock',
+                  selected: _filter == 'out_of_stock',
+                  onTap: () => setState(() => _filter = 'out_of_stock'),
+                  selectedColor: Colors.transparent,
+                  unselectedBorder: Colors.white24,
+                  selectedTextColor: Colors.white,
+                  unselectedTextColor: Colors.white70,
                 ),
-                const SizedBox(height: 24.0),
-                if (_generatedQRCode != null)
-                  Column(
-                    children: [
-                      const Text(
-                        'QR Code for Product ID:',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      Screenshot(
-                        controller: screenshotController,
-                        child: QrImageView(
-                          data: _generatedQRCode!,
-                          size: 200.0,
+                const Spacer(),
+                // Replace sort menu with filter icon button
+                IconButton(
+                  icon: const Icon(Icons.tune, color: Color(0xFF7C3AED), size: 28),
+                  onPressed: () async {
+                    // Show sort/filter bottom sheet
+                    final v = await showModalBottomSheet<String>(
+                      context: context,
+                      backgroundColor: const Color(0xFF181834),
+                      shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+                      builder: (ctx) => Padding(
+                        padding: const EdgeInsets.all(24.0),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Sort by',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            ...[
+                              {'label': 'Newest', 'value': 'newest'},
+                              {'label': 'Price Low → High', 'value': 'price_asc'},
+                              {'label': 'Price High → Low', 'value': 'price_desc'},
+                              {'label': 'Name A → Z', 'value': 'name_asc'},
+                            ].map((item) => ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: _sort == item['value']
+                                      ? const Icon(Icons.check, color: Color(0xFF06D6DF))
+                                      : const SizedBox(width: 24),
+                                  title: Text(
+                                    item['label']!,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: _sort == item['value'] ? FontWeight.bold : FontWeight.normal,
+                                    ),
+                                  ),
+                                  onTap: () => Navigator.pop(ctx, item['value']),
+                                )),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 16,
-                        runSpacing: 10,
-                        alignment: WrapAlignment.center,
-                        children: [
-                          ElevatedButton.icon(
-                            onPressed: _captureQRCodeScreenshot,
-                            icon: const Icon(Icons.save),
-                            label: const Text('Save QR Code'),
-                          ),
-                          ElevatedButton.icon(
-                            onPressed: _printQRCode,
-                            icon: const Icon(Icons.print),
-                            label: const Text('Print QR Code'),
-                          ),
-                          ElevatedButton.icon(
-                            onPressed: () async {
-                              final image = await screenshotController.capture();
-                              if (image != null) {
-                                if (!mounted) return;
-                                if (!kIsWeb) {
-                                  final tempDir = await getTemporaryDirectory();
-                                  if (!mounted) return;
-                                  final file = await File('${tempDir.path}/${_generatedQRCode!}.png').writeAsBytes(image);
-                                  if (!mounted) return;
-                                  await Share.shareXFiles([XFile(file.path)]);
-                                } else {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('Sharing is not supported on web. Please download instead.')),
-                                  );
-                                }
-                              } else {
-                                if (!mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Failed to capture QR Code image for sharing.')),
-                                );
-                              }
-                            },
-                            icon: const Icon(Icons.share),
-                            label: const Text('Share QR Code'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: _scanQRCode,
-                  child: const Text('Scan QR Code'),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: _navigateToQRCodeDisplayScreen,
-                  child: const Text('Show Scanned QR Codes'),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => const ProductListScreen()),
                     );
+                    if (v != null && v != _sort) setState(() => _sort = v);
                   },
-                  child: const Text('List of All Products'),
                 ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const UniqueNumberDisplayScreen(),
-                      ),
-                    );
-                  },
-                  child: const Text('Show Unique Numbers'),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const CartScreen(),
-                      ),
-                    );
-                  },
-                  child: const Text('Go to Cart'),
-                ),
-                const SizedBox(height: 10),
               ],
             ),
           ),
-        ),
-        // Confetti animation overlay
-        _showConfetti
-            ? Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                bottom: 0,
-                child: IgnorePointer(
-                  child: AnimatedOpacity(
-                    opacity: _showConfetti ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 500),
-                    child: SimpleConfetti(play: _showConfetti),
+          Expanded(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance.collection('products').snapshots(),
+              builder: (ctx, snap) {
+                if (!snap.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final items = _applyFilterAndSort(snap.data!.docs);
+                if (items.isEmpty) {
+                  return const Center(
+                    child: Text('No products yet', style: TextStyle(color: Colors.white54)),
+                  );
+                }
+                // Add one extra for "Add New Product" card if admin
+                final itemCount = _isAdmin(context) ? items.length + 1 : items.length;
+                return GridView.builder(
+                  padding: const EdgeInsets.all(12),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 0.8,
+                  ),
+                  itemCount: itemCount,
+                  itemBuilder: (ctx, i) {
+                    if (_isAdmin(context) && i == itemCount - 1) {
+                      // Add New Product dotted border card
+                      return InkWell(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (ctx) => const RegisterProductTempScreen(),
+                            ),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(16),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: Colors.white30,
+                              width: 2,
+                            ),
+                          ),
+                          child: Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.cyanAccent,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  padding: const EdgeInsets.all(14),
+                                  child: const Icon(Icons.add, color: Colors.cyanAccent, size: 36),
+                                ),
+                                const SizedBox(height: 16),
+                                const Text(
+                                  'Add New Product',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                    letterSpacing: 1.2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+                    final p = items[i];
+                    final inStock = (p['quantity'] as int) > 0;
+                    return Card(
+                      color: const Color(0xFF181834),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      elevation: 0,
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => _showSnack('Tapped ${p['name']}'),
+                        child: Stack(
+                          children: [
+                            // Product image with bottom gradient overlay
+                            Positioned.fill(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: Stack(
+                                  children: [
+                                    Positioned.fill(
+                                      child: p['imageUrl'] != null
+                                          ? Image.network(
+                                              p['imageUrl'],
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) => const Icon(Icons.image, color: Colors.white38, size: 48),
+                                            )
+                                          : const Icon(Icons.image, color: Colors.white24, size: 48),
+                                    ),
+                                    // Black gradient at bottom
+                                    Positioned(
+                                      left: 0,
+                                      right: 0,
+                                      bottom: 0,
+                                      height: 90,
+                                      child: Container(
+                                        decoration: const BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Colors.transparent,
+                                              Colors.black87,
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            // Glowing stock dot in top-right
+                            Positioned(
+                              top: 12,
+                              right: 12,
+                              child: Container(
+                                width: 18,
+                                height: 18,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: inStock ? Colors.greenAccent.withOpacity(0.7) : Colors.redAccent.withOpacity(0.6),
+                                      blurRadius: 12,
+                                      spreadRadius: 2,
+                                    ),
+                                  ],
+                                ),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: inStock ? Colors.green : Colors.red,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            // Admin menu (top-right, offset for dot)
+                            if (_isAdmin(context))
+                              Positioned(
+                                top: 8,
+                                right: 36,
+                                child: PopupMenuButton<String>(
+                                  color: const Color(0xFF23234A),
+                                  onSelected: (value) {
+                                    if (value == 'edit') {
+                                      _showProductSheet(product: p);
+                                    } else if (value == 'delete') {
+                                      _deleteProduct(p['id'], p['imageUrl']);
+                                    }
+                                  },
+                                  itemBuilder: (_) => const [
+                                    PopupMenuItem(
+                                        value: 'edit',
+                                        child: Text('Edit')),
+                                    PopupMenuItem(
+                                        value: 'delete',
+                                        child: Text('Delete')),
+                                  ],
+                                  icon: const Icon(Icons.more_vert, color: Colors.white70),
+                                ),
+                              ),
+                            // Product details in bottom-left overlay
+                            Positioned(
+                              left: 12,
+                              bottom: 14,
+                              right: 12,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    p['name'],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    "\$${p['price']}",
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  Text(
+                                    "${p['quantity']} in stock",
+                                    style: const TextStyle(
+                                      color: Colors.white38,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+      floatingActionButton: _isAdmin(context)
+          ? Container(
+              margin: const EdgeInsets.only(bottom: 16, right: 8),
+              child: GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (ctx) => const RegisterProductTempScreen(),
+                    ),
+                  );
+                },
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.cyanAccent.withOpacity(0.7),
+                        blurRadius: 24,
+                        spreadRadius: 2,
+                      ),
+                    ],
+                  ),
+                  child: const CircleAvatar(
+                    radius: 32,
+                    backgroundColor: Color(0xFF06D6DF),
+                    child: Icon(Icons.add, color: Colors.white, size: 32),
                   ),
                 ),
-              )
-            : const SizedBox.shrink(),
-      ], // closes Stack children
-    ), // closes Stack
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: _scanQRCode,
-      icon: const Icon(Icons.qr_code_scanner),
-      label: const Text('Quick Scan'),
-      tooltip: 'Scan a product QR code',
-    ),
-  ); // closes Scaffold
+              ),
+            )
+          : null,
+      bottomNavigationBar: _InventoryNavBar(),
+    );
+  }
 }
+
+// 🔍 Firestore Search Delegate
+class _ProductSearchDelegate extends SearchDelegate {
+  _ProductSearchDelegate(this.isAdmin);
+  final bool Function(BuildContext) isAdmin;
+
+  @override
+  List<Widget>? buildActions(BuildContext context) =>
+      [IconButton(onPressed: () => query = '', icon: const Icon(Icons.clear))];
+
+  @override
+  Widget? buildLeading(BuildContext context) =>
+      IconButton(onPressed: () => close(context, ''), icon: const Icon(Icons.arrow_back));
+
+  @override
+  Widget buildResults(BuildContext context) {
+    if (query.isEmpty) return const Center(child: Text('Type to search...'));
+    final q = query.trim();
+    final theme = Theme.of(context);
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('products')
+          .where('name', isGreaterThanOrEqualTo: q)
+          .where('name', isLessThan: '$q\uf8ff')
+          .snapshots(),
+      builder: (ctx, snap) {
+        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+        final docs = snap.data!.docs;
+        if (docs.isEmpty) return const Center(child: Text('No matches'));
+        return GridView.builder(
+          padding: const EdgeInsets.all(12),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 0.8,
+          ),
+          itemCount: docs.length,
+          itemBuilder: (ctx, i) {
+            final d = docs[i];
+            final data = d.data() as Map<String, dynamic>;
+            final inStock = (data['quantity'] as int? ?? 0) > 0;
+            return Card(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () {},
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: data['imageUrl'] != null
+                                ? Image.network(
+                                    data['imageUrl'],
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) =>
+                                        const Icon(Icons.image),
+                                  )
+                                : const Icon(Icons.image, size: 48),
+                          ),
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CircleAvatar(
+                                  radius: 6,
+                                  backgroundColor: inStock
+                                      ? Colors.green
+                                      : Colors.red,
+                                ),
+                                if (isAdmin(context))
+                                  PopupMenuButton<String>(
+                                    onSelected: (val) {
+                                      if (val == 'edit') {
+                                        // Not wired for editing in search delegate
+                                      } else if (val == 'delete') {
+                                        FirebaseFirestore.instance
+                                            .collection('products')
+                                            .doc(d.id)
+                                            .delete();
+                                      }
+                                    },
+                                    itemBuilder: (_) => const [
+                                      PopupMenuItem(
+                                          value: 'edit',
+                                          child: Text('Edit')),
+                                      PopupMenuItem(
+                                          value: 'delete',
+                                          child: Text('Delete')),
+                                    ],
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            data['name'] ?? '',
+                            style: theme.textTheme.bodyLarge!
+                                .copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          Text(
+                            "\$${data['price']}",
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          Text(
+                            "${data['quantity']} in stock",
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget buildSuggestions(BuildContext context) => const SizedBox.shrink();
+}
+// Pill-style filter chip
+class _InventoryFilterChip extends StatelessWidget {
+  const _InventoryFilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.selectedColor,
+    required this.unselectedBorder,
+    required this.selectedTextColor,
+    required this.unselectedTextColor,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Color selectedColor;
+  final Color unselectedBorder;
+  final Color selectedTextColor;
+  final Color unselectedTextColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? selectedColor : Colors.transparent,
+          border: Border.all(
+            color: selected ? Colors.transparent : unselectedBorder,
+            width: 1.5,
+          ),
+          borderRadius: BorderRadius.circular(32),
+        ),
+        child: Text(
+          label.toUpperCase(),
+          style: TextStyle(
+            color: selected ? selectedTextColor : unselectedTextColor,
+            fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+            letterSpacing: 1.1,
+            fontSize: 13.5,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Bottom navigation bar
+class _InventoryNavBar extends StatefulWidget {
+  @override
+  State<_InventoryNavBar> createState() => _InventoryNavBarState();
+}
+
+class _InventoryNavBarState extends State<_InventoryNavBar> {
+  int _selected = 0;
+  @override
+  Widget build(BuildContext context) {
+    const List<Map<String, Object>> navItems = [
+      {'icon': Icons.inventory_2_rounded, 'label': 'Inventory'},
+      {'icon': Icons.qr_code_scanner, 'label': 'Scan'},
+      {'icon': Icons.shopping_cart, 'label': 'Cart'},
+      {'icon': Icons.settings, 'label': 'Settings'},
+    ];
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xFF181834),
+        border: Border(top: BorderSide(color: Color(0xFF23234A))),
+      ),
+      padding: const EdgeInsets.only(top: 4, bottom: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: List.generate(navItems.length, (i) {
+          final selected = i == _selected;
+          return GestureDetector(
+            onTap: () {
+              setState(() => _selected = i);
+              // Navigation logic
+              switch (i) {
+                case 0:
+                  Navigator.pushReplacementNamed(context, '/inventory');
+                  break;
+                case 1:
+                  Navigator.pushReplacementNamed(context, '/scan');
+                  break;
+                case 2:
+                  Navigator.pushReplacementNamed(context, '/cart');
+                  break;
+                case 3:
+                  Navigator.pushReplacementNamed(context, '/settings');
+                  break;
+              }
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: selected
+                  ? BoxDecoration(
+                      color: const Color(0xFF06D6DF).withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF06D6DF).withOpacity(0.45),
+                          blurRadius: 14,
+                          spreadRadius: 1,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    )
+                  : null,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    navItems[i]['icon'] as IconData,
+                    color: selected ? const Color(0xFF06D6DF) : Colors.white38,
+                    size: 27,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    navItems[i]['label'] as String,
+                    style: TextStyle(
+                      color: selected ? const Color(0xFF06D6DF) : Colors.white38,
+                      fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                      fontSize: 12.5,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
 }

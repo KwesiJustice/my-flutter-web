@@ -50,7 +50,6 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
     final stats = await UserStatsService().fetchOrCreateUserStats(user.uid);
-    if (stats == null) return;
     final newTotalPurchases = stats.totalPurchases + 1;
     final newTotalAmount = stats.totalAmountSpent + amount;
     final newTotalItems = stats.totalItemsPurchased + items;
@@ -85,7 +84,6 @@ class _UserStatsScreenState extends State<UserStatsScreen> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
     final stats = await UserStatsService().fetchOrCreateUserStats(user.uid);
-    if (stats == null) return;
     final now = DateTime.now();
     final newFeedback = List<UserFeedback>.from(stats.feedback)
       ..insert(0, UserFeedback(date: now, rating: rating, comment: comment));

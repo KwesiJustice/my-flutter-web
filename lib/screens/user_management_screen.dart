@@ -83,15 +83,16 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                           children: [
                             PopupMenuButton<String>(
                               onSelected: (role) async {
+                                final scaffoldCtx = context;
                                 final alreadyHasRole = roles.contains(role);
                                 if (alreadyHasRole) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                  ScaffoldMessenger.of(scaffoldCtx).showSnackBar(
                                     SnackBar(content: Text('User already has the $role role.')),
                                   );
                                   return;
                                 }
                                 final confirm = await showDialog<bool>(
-                                  context: context,
+                                  context: scaffoldCtx,
                                   builder: (ctx) => AlertDialog(
                                     title: const Text('Add Role'),
                                     content: Text('Add $role role to this user?'),
@@ -101,11 +102,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                     ],
                                   ),
                                 );
-                                if (confirm == true) {
-                                  if (!mounted) return;
+                                if (confirm == true && mounted) {
                                   await _authService.addRoleToUser(userId: userId, role: role);
                                   if (!mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                  ScaffoldMessenger.of(scaffoldCtx).showSnackBar(
                                     SnackBar(content: Text('Role $role added.')),
                                   );
                                 }
@@ -119,15 +119,16 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                             ),
                             PopupMenuButton<String>(
                               onSelected: (role) async {
+                                final scaffoldCtx = context;
                                 if (!roles.contains(role)) {
                                   if (!mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                  ScaffoldMessenger.of(scaffoldCtx).showSnackBar(
                                     SnackBar(content: Text('User does not have the $role role.')),
                                   );
                                   return;
                                 }
                                 final confirm = await showDialog<bool>(
-                                  context: context,
+                                  context: scaffoldCtx,
                                   builder: (ctx) => AlertDialog(
                                     title: const Text('Remove Role'),
                                     content: Text('Remove $role role from this user?'),
@@ -138,11 +139,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                   ),
                                 );
                                 if (!mounted) return;
-                                if (confirm == true) {
-                                  if (!mounted) return;
+                                if (confirm == true && mounted) {
                                   await _authService.removeRoleFromUser(userId: userId, role: role);
                                   if (!mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                  ScaffoldMessenger.of(scaffoldCtx).showSnackBar(
                                     SnackBar(content: Text('Role $role removed.')),
                                   );
                                 }

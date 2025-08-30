@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
@@ -19,11 +20,12 @@ import 'package:pos/screens/cashier_home_screen.dart';
 import 'package:pos/screens/checkout_screen.dart';
 import 'package:pos/screens/customer_home_screen.dart';
 import 'package:pos/screens/customer_profile_screen.dart';
-import 'package:pos/screens/purchase_history_screen.dart';
 import 'package:pos/screens/inventory_screen.dart';
 import 'package:pos/screens/paypal_payment_screen.dart';
 import 'package:pos/screens/product_edit_screen.dart';
 import 'package:pos/screens/product_list_screen.dart';
+import 'package:pos/screens/product_registration_screen.dart';
+import 'package:pos/screens/purchase_history_screen.dart';
 import 'package:pos/screens/qr_code_display_screen.dart';
 import 'package:pos/screens/qr_scanner.dart';
 import 'package:pos/screens/receipt_screen.dart';
@@ -104,9 +106,9 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => ReceiptModel()),
         ChangeNotifierProvider(create: (_) => UserProvider()..loadUserRoles()),
       ],
-      child: kReleaseMode
-          ? const MyApp()
-          : const MyApp(),
+    child: kReleaseMode
+      ? const MyApp()
+      : const MyApp(),
     ),
   );
 }
@@ -144,20 +146,29 @@ class _MyAppState extends State<MyApp> {
       themeMode: themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
       title: 'POS',
       theme: AppTheme.lightTheme(context),
-      initialRoute: AppRoutes.splash,
+      // Use an auth-state driven home widget. Routes remain available for
+      // named navigation throughout the app.
+      home: const AuthStateHandler(),
       routes: {
         AppRoutes.splash: (context) => const SplashScreen(),
         AppRoutes.login: (context) => const LoginPage(),
         AppRoutes.signUp: (context) => const SignUpPage(),
         // The home route will redirect based on user role
         AppRoutes.home: (context) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            final route = userProvider.getHomeRoute();
-            if (ModalRoute.of(context)?.settings.name != route && route != ModalRoute.of(context)?.settings.name) {
-              Navigator.of(context).pushReplacementNamed(route);
-            }
-          });
-          // Show a loading indicator while redirecting
+          // Return the appropriate home screen directly based on the
+          // user's roles provided by UserProvider. This avoids an
+          // extra navigation and ensures the correct screen is shown
+          // immediately when AppRoutes.home is requested.
+          final route = userProvider.getHomeRoute();
+          if (route == AppRoutes.adminHome) {
+            return const AdminHomeScreen();
+          } else if (route == AppRoutes.cashierHome) {
+            return const CashierHomeScreen();
+          } else if (route == AppRoutes.customerHome) {
+            return const CustomerHomeScreen();
+          }
+
+          // Fallback: show a small loading indicator while resolving.
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
@@ -172,6 +183,7 @@ class _MyAppState extends State<MyApp> {
         AppRoutes.userStats: (context) => const UserStatsScreen(),
         AppRoutes.addEditItem: (context) => const AddItemPage(),
         AppRoutes.inventory: (context) => const InventoryScreen(),
+        '/registerProduct': (context) => const ProductRegistrationScreen(),
         AppRoutes.productList: (context) => const ProductListScreen(),
         AppRoutes.productEdit: (context) => const EditProductScreen(productId: ''),
         AppRoutes.receipt: (context) => const ReceiptScreen(),
@@ -184,6 +196,41 @@ class _MyAppState extends State<MyApp> {
       onUnknownRoute: (settings) => MaterialPageRoute(
         builder: (context) => const UnknownRouteScreen(),
       ),
+    );
+  }
+}
+
+/// Listens to Firebase auth state and shows the appropriate initial page.
+class AuthStateHandler extends StatelessWidget {
+  const AuthStateHandler({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        // While waiting for the auth state, show the splash screen.
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const SplashScreen();
+        }
+
+        // Not signed in -> show login page.
+        if (!snapshot.hasData || snapshot.data == null) {
+          return const LoginPage();
+        }
+
+        // Signed in -> navigate to the home route which will redirect by role.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (ModalRoute.of(context)?.settings.name != AppRoutes.home) {
+            Navigator.of(context).pushReplacementNamed(AppRoutes.home);
+          }
+        });
+
+        // While navigation occurs, show a small loading scaffold.
+        return const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        );
+      },
     );
   }
 }

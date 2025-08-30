@@ -52,7 +52,7 @@ class ProductListScreenState extends State<ProductListScreen> {
         query = query
           .orderBy('name')
           .startAt([search])
-          .endAt(["$search\uf8ff"]);
+          .endAt(['$search\uf8ff']);
       }
       final snapshot = await query.get();
       setState(() {
@@ -120,7 +120,7 @@ class ProductListScreenState extends State<ProductListScreen> {
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
-              title: const Text("Edit Product"),
+              title: const Text('Edit Product'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -372,7 +372,7 @@ class ProductListScreenState extends State<ProductListScreen> {
                     children: [
                       const Icon(Icons.error, color: Colors.red),
                       const SizedBox(height: 10),
-                      Text(
+                      const Text(
                         'Failed to load products. Please try again.',
                         style: TextStyle(color: Colors.red),
                       ),
